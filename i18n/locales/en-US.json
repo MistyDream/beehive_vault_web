@@ -69,6 +69,84 @@
     "skip_to_main": "Skip to main content",
     "logo_label": "Beehive Vault logo"
   },
+  "transactions": {
+    "account": "Account",
+    "category": "Category",
+    "uncategorized": "Uncategorized",
+    "transfer_accounts": "{source} to {destination}",
+    "natures": {
+      "income": "Income",
+      "expense": "Expense",
+      "transfer": "Transfer"
+    },
+    "filters": {
+      "title": "Filters",
+      "search": "Search",
+      "search_placeholder": "Label or note",
+      "active": "Active filters",
+      "active_count": "No active filters | One active filter | {count} active filters",
+      "all_accounts": "All accounts",
+      "all_natures": "All types",
+      "all_categories": "All categories",
+      "selected_account": "Selected account",
+      "selected_category": "Selected category",
+      "nature": "Type",
+      "period": "Period",
+      "periods": {
+        "all": "All dates",
+        "current": "Current month",
+        "previous": "Previous month",
+        "custom": "Custom period"
+      },
+      "date_from": "Start date",
+      "date_to": "End date",
+      "range": "From {from} to {to}",
+      "unbounded": "no date set",
+      "invalid_date_range": "The start date must be on or before the end date.",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "load_error": "Accounts or categories could not be loaded."
+    },
+    "loading": "Loading transactions…",
+    "loading_more": "Loading the next page…",
+    "load_more": "Show more",
+    "loaded_count": "No operations displayed | One operation displayed | {count} operations displayed",
+    "load_error": "Transactions could not be loaded.",
+    "empty": {
+      "title": "No transactions",
+      "description": "The first operations for this household will appear here."
+    },
+    "no_results": {
+      "title": "No results",
+      "description": "No operations match the active filters."
+    },
+    "detail": {
+      "title": "Operation details",
+      "back": "Back to transactions",
+      "information": "Information",
+      "economic_amount": "Effect on net worth",
+      "nominal_amount": "Nominal amount",
+      "account_amount": "Amount on account",
+      "date": "Booking date",
+      "origin": "Origin",
+      "origins": {
+        "manual": "Manual entry",
+        "import": "Import"
+      },
+      "effects": {
+        "standard": "Standard effect",
+        "reversal": "Reversed effect"
+      },
+      "label": "Label",
+      "note": "Note",
+      "movements": "Transfer movements",
+      "source": "Source movement",
+      "destination": "Destination movement",
+      "loading": "Loading operation…",
+      "load_error": "The operation could not be loaded.",
+      "not_found": "This operation could not be found in the active household."
+    }
+  },
   "nav": {
     "main": "Main navigation",
     "open_menu": "Open menu",
