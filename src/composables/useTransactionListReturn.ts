@@ -2,56 +2,61 @@ import type { HouseholdId } from '~/types/household';
 import type { OperationPage } from '~/types/operation';
 
 interface TransactionListVisit {
+  id: string;
   householdId: HouseholdId;
   listPath: string;
-  detailPath: string;
-  position: number;
   page: OperationPage;
 }
 
 export function useTransactionListReturn() {
   const router = useRouter();
-  const visit = useState<TransactionListVisit | null>(
-    'transaction-list-visit',
-    () => null,
+  const visits = useState<Partial<Record<number, TransactionListVisit>>>(
+    'transaction-list-visits',
+    () => ({}),
   );
   const history = router.options.history;
 
-  function remember(
+  function openDetail(
+    event: MouseEvent,
     householdId: HouseholdId,
     listPath: string,
     detailPath: string,
     page: OperationPage,
   ) {
     const { position } = history.state;
-    if (typeof position === 'number') {
-      visit.value = { householdId, listPath, detailPath, position, page };
-    }
+    if (!isPlainNavigationClick(event) || typeof position !== 'number') return;
+
+    // A new navigation can reuse a position. Mark both entries so only this pair can restore the snapshot.
+    const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const state = { transactionListVisitId: id };
+    const { path, query, hash } = router.resolve(detailPath);
+    history.replace(history.location, state);
+    visits.value[position] = { id, householdId, listPath, page };
+    event.preventDefault();
+    return router.push({ path, query, hash, state });
   }
 
   function restore(householdId: HouseholdId, listPath: string) {
-    const saved = visit.value;
+    const { position, transactionListVisitId } = history.state;
+    if (typeof position !== 'number') return;
+    const saved = visits.value[position];
     if (
       saved?.householdId === householdId &&
       saved.listPath === listPath &&
-      saved.position === history.state.position
+      saved.id === transactionListVisitId
     ) {
       return saved.page;
     }
   }
 
-  function goBack(
-    event: MouseEvent,
-    householdId: HouseholdId,
-    detailPath: string,
-  ) {
-    if (!isPlainNavigationClick(event)) return;
-    const saved = visit.value;
+  function goBack(event: MouseEvent, householdId: HouseholdId) {
+    const { position, back, transactionListVisitId } = history.state;
+    if (!isPlainNavigationClick(event) || typeof position !== 'number') return;
+    const saved = visits.value[position - 1];
     if (
       saved?.householdId === householdId &&
-      saved.detailPath === detailPath &&
-      history.state.back === saved.listPath &&
-      history.state.position === saved.position + 1
+      saved.listPath === back &&
+      saved.id === transactionListVisitId
     ) {
       // Pop the original entry so Nuxt can restore its saved scroll position.
       event.preventDefault();
@@ -59,10 +64,10 @@ export function useTransactionListReturn() {
     }
   }
 
-  return { remember, restore, goBack };
+  return { openDetail, restore, goBack };
 }
 
-export function isPlainNavigationClick(event: MouseEvent) {
+function isPlainNavigationClick(event: MouseEvent) {
   return (
     !event.defaultPrevented &&
     event.button === 0 &&

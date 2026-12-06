@@ -32,6 +32,7 @@
           <button
             type="button"
             class="bh-modal__close"
+            :class="{ 'bh-modal__close--large': largeCloseTarget }"
             :aria-label="t('common.close')"
             @click="close"
           >
@@ -65,6 +66,7 @@ interface Props {
   closeOnEscape?: boolean;
   role?: 'dialog' | 'alertdialog';
   describedBy?: string;
+  largeCloseTarget?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -176,6 +178,10 @@ onKeyStroke('Escape', (e) => {
   @apply hover:bg-theme-bg-elevated hover:text-theme-text-primary;
   @apply transition-colors;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+}
+
+.bh-modal__close--large {
+  @apply min-h-[44px] min-w-[44px];
 }
 
 .bh-modal__content {

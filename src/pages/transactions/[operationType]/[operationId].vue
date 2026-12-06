@@ -52,6 +52,7 @@
         <BHCurrencyDisplay
           :amount="transaction.economicAmount"
           :currency="household.baseCurrency"
+          minimum-fraction-digits="currency"
           :maximum-fraction-digits="4"
           size="lg"
           show-sign
@@ -101,6 +102,7 @@
               <BHCurrencyDisplay
                 :amount="transaction.amount"
                 :currency="household.baseCurrency"
+                minimum-fraction-digits="currency"
                 :maximum-fraction-digits="4"
               />
             </dd>
@@ -111,6 +113,7 @@
               <BHCurrencyDisplay
                 :amount="transaction.accountAmount"
                 :currency="household.baseCurrency"
+                minimum-fraction-digits="currency"
                 :maximum-fraction-digits="4"
                 show-sign
               />
@@ -130,6 +133,7 @@
         <BHCurrencyDisplay
           :amount="transfer.amount"
           :currency="household.baseCurrency"
+          minimum-fraction-digits="currency"
           :maximum-fraction-digits="4"
           size="lg"
         />
@@ -155,6 +159,7 @@
                   <BHCurrencyDisplay
                     :amount="movement.amount"
                     :currency="account.currency"
+                    minimum-fraction-digits="currency"
                     :maximum-fraction-digits="4"
                     show-sign
                   />
@@ -305,7 +310,7 @@ function accountTo(accountId: AccountId) {
 }
 
 function backToList(event: MouseEvent) {
-  listReturn.goBack(event, household.id, route.fullPath);
+  listReturn.goBack(event, household.id);
 }
 </script>
 

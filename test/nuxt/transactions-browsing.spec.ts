@@ -149,6 +149,26 @@ const olderOperation: TransactionOperation = {
   bookingDate: '2026-09-09',
   label: 'Earlier purchase',
 };
+const categorizedExpenses = [
+  { label: 'Market purchase', bookingDate: '2026-09-10' },
+  { label: 'Bakery purchase', bookingDate: '2026-09-09' },
+  { label: 'Supermarket purchase', bookingDate: '2026-09-08' },
+].map<TransactionOperation>((operation, index) => ({
+  ...transaction,
+  ...operation,
+  id: `transaction-groceries-${index}`,
+  amount: '24.50',
+  economicAmount: '-24.50',
+  accountAmount: '-24.50',
+  effect: 'standard',
+  category: {
+    id: category.id,
+    name: category.name,
+    kind: category.kind,
+    archived: false,
+  },
+  note: 'September reserve',
+}));
 const accounts: AccountCollection = {
   items: [account, savingsAccount],
   totals: { daily: '0', savings: '0', liabilities: '0' },
@@ -159,12 +179,14 @@ let transferRequests = 0;
 let listUnavailable = false;
 let emptyHousehold = false;
 let listBarrier: Promise<void> | undefined;
+let householdCurrency = 'EUR';
+let transactionDetail = transaction;
 
 registerEndpoint('/api/households', () => [
   {
     id: householdId,
     name: 'Personal household',
-    baseCurrency: 'EUR',
+    baseCurrency: householdCurrency,
     timezone: 'Europe/Paris',
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -196,21 +218,23 @@ registerEndpoint(`${basePath}/transactions`, async (event) => {
   }
   const page = Number(query.page);
   const noMatches = emptyHousehold || query.search === 'missing';
+  const operations = noMatches
+    ? []
+    : query.categoryId === category.id
+      ? categorizedExpenses
+      : [transaction, transfer, income, olderOperation];
+  const limit = 2;
   const response: OperationPage = {
-    items: noMatches
-      ? []
-      : page === 2
-        ? [income, olderOperation]
-        : [transaction, transfer],
+    items: operations.slice((page - 1) * limit, page * limit),
     page,
-    limit: 2,
-    total: noMatches ? 0 : 4,
+    limit,
+    total: operations.length,
   };
   return response;
 });
 registerEndpoint(
   `${basePath}/transactions/${transaction.id}`,
-  () => transaction,
+  () => transactionDetail,
 );
 registerEndpoint(`${basePath}/transfers/${transfer.id}`, () => {
   transferRequests++;
@@ -225,6 +249,8 @@ beforeEach(() => {
   listUnavailable = false;
   emptyHousehold = false;
   listBarrier = undefined;
+  householdCurrency = 'EUR';
+  transactionDetail = transaction;
   clearNuxtData();
 });
 
@@ -282,7 +308,6 @@ describe('transaction browsing', () => {
       'a.transaction-row[href*="/transfer/transfer-savings"]',
     );
     await transferLink.trigger('click');
-    await router.push(transferLink.attributes('href'));
     await vi.waitFor(() =>
       expect(wrapper.text()).toContain(transfer.destination.note),
     );
@@ -319,9 +344,19 @@ describe('transaction browsing', () => {
       page: '1',
       limit: '50',
     });
+    expect(
+      wrapper.findAll('.transaction-row strong').map((row) => row.text()),
+    ).toEqual(categorizedExpenses.slice(0, 2).map(({ label }) => label));
+    expect(
+      wrapper
+        .findAll('.transaction-row')
+        .every((row) => row.text().includes(category.name)),
+    ).toBe(true);
     await wrapper.get('.transactions-load-more').trigger('click');
     await vi.waitFor(() =>
-      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+      expect(
+        wrapper.findAll('.transaction-row strong').map((row) => row.text()),
+      ).toEqual(categorizedExpenses.map(({ label }) => label)),
     );
     await wrapper.get('input[type="search"]').setValue('missing');
     await wrapper.get('form[role="search"]').trigger('submit');
@@ -350,6 +385,129 @@ describe('transaction browsing', () => {
     );
     expect(listRequests.at(-1)?.uncategorized).toBeUndefined();
     expect(useRouter().currentRoute.value.query.uncategorized).toBeUndefined();
+  });
+
+  it('restores the first list visit after navigating back through another detail and list', async () => {
+    const accountPath = `/accounts/${account.id}`;
+    const firstList = `/transactions?accountId=${account.id}`;
+    const wrapper = await mountSuspended(App, { route: accountPath });
+    const router = useRouter();
+    const firstDetail = `/transactions/transfer/${transfer.id}`;
+    const secondDetail = `/transactions/transaction/${transaction.id}`;
+    await router.push(firstList);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+
+    const firstLink = wrapper.get(`a.transaction-row[href^="${firstDetail}?"]`);
+    await firstLink.trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+
+    await router.push(
+      wrapper
+        .get('.bh-desktop-sidebar a[href="/transactions"]')
+        .attributes('href'),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    const secondLink = wrapper.get(`a.transaction-row[href="${secondDetail}"]`);
+    await secondLink.trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe(transaction.label),
+    );
+
+    router.go(-2);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+    const requestCount = listRequests.length;
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(firstList),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests).toHaveLength(requestCount);
+
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(accountPath),
+    );
+    const accountListRequests = () =>
+      listRequests.filter(({ accountId }) => accountId === account.id);
+    const accountRequestCount = accountListRequests().length;
+    await router.push(firstList);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    expect(accountListRequests().slice(accountRequestCount)).toEqual([
+      { accountId: account.id, page: '1', limit: '50' },
+    ]);
+  });
+
+  it.each([
+    ['current', '2026-10-01', '2026-10-31'],
+    ['previous', '2026-09-01', '2026-09-30'],
+  ])(
+    'applies the %s month in the household time zone after midnight while the list stays open',
+    async (period, dateFrom, dateTo) => {
+      vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+      try {
+        const wrapper = await mountSuspended(App, { route: '/transactions' });
+        await vi.waitFor(() =>
+          expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+        );
+        await wrapper.get('select[name="period"]').setValue(period);
+
+        // Midnight in Paris, while the UTC date is still September 30.
+        vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+        await wrapper.get('.transaction-filters form').trigger('submit');
+        await vi.waitFor(() =>
+          expect(listRequests.at(-1)).toMatchObject({
+            dateFrom,
+            dateTo,
+            page: '1',
+          }),
+        );
+        expect(useRouter().currentRoute.value.query).toMatchObject({
+          dateFrom,
+          dateTo,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('uses the large close target in the transaction filter dialog', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: '/transactions',
+      attachTo: document.body,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transactions-toolbar__mobile').exists()).toBe(true),
+    );
+    await wrapper.get('.transactions-toolbar__mobile').trigger('click');
+    const dialog = document.body.querySelector('[role="dialog"]');
+    const close = dialog?.querySelector<HTMLButtonElement>('.bh-modal__close');
+    expect(close?.getAttribute('aria-label')).toBe('Fermer');
+    expect(close?.classList.contains('bh-modal__close--large')).toBe(true);
+    close?.click();
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .get('.transactions-toolbar__mobile')
+          .attributes('aria-expanded'),
+      ).toBe('false'),
+    );
   });
 
   it('announces loading and list errors, then retries with the current filters', async () => {
@@ -391,6 +549,7 @@ describe('transaction browsing', () => {
     expect(wrapper.text()).toContain('Effet inversé');
     expect(wrapper.text()).toContain('Import');
     expect(wrapper.text()).toContain(transaction.note);
+    expect(wrapper.text()).toContain(',2501');
     expect(wrapper.get(`a[href="/accounts/${account.id}"]`).text()).toBe(
       account.name,
     );
@@ -398,6 +557,33 @@ describe('transaction browsing', () => {
       '/transactions',
     );
   });
+
+  it.each([
+    ['BHD', '42,000'],
+    ['JPY', '42'],
+  ])(
+    'uses the customary decimal digits of %s in transaction details',
+    async (currency, expectedAmount) => {
+      householdCurrency = currency;
+      transactionDetail = {
+        ...transaction,
+        amount: '42.0000',
+        economicAmount: '42.0000',
+        accountAmount: '42.0000',
+      };
+      const wrapper = await mountSuspended(App, {
+        route: `/transactions/transaction/${transaction.id}`,
+      });
+      await vi.waitFor(() =>
+        expect(wrapper.get('h1').text()).toBe(transaction.label),
+      );
+      expect(
+        wrapper
+          .findAll('.bh-currency-display')
+          .map((amount) => amount.text().split(' ')[0]),
+      ).toEqual([`+${expectedAmount}`, expectedAmount, `+${expectedAmount}`]);
+    },
+  );
 
   it('opens an unfiltered collection from navigation and distinguishes an empty household', async () => {
     emptyHousehold = true;

@@ -71,7 +71,6 @@ const accountId = ref('');
 const nature = ref('');
 const category = ref('');
 const dateError = ref('');
-const periods = computed(() => getTransactionPeriods(props.timeZone));
 
 watch(
   () => props.filters,
@@ -85,7 +84,7 @@ watch(
       : (filters.categoryId ?? '');
     dateError.value = '';
     period.value =
-      Object.entries(periods.value).find(
+      Object.entries(getTransactionPeriods(props.timeZone)).find(
         ([, range]) =>
           range.dateFrom === dateFrom.value && range.dateTo === dateTo.value,
       )?.[0] ?? (dateFrom.value || dateTo.value ? 'custom' : 'all');
@@ -139,7 +138,7 @@ function adjustCategory(selectedNature: string) {
 function apply() {
   let dateRange: Pick<TransactionFilters, 'dateFrom' | 'dateTo'> = {};
   if (period.value === 'current' || period.value === 'previous') {
-    dateRange = periods.value[period.value];
+    dateRange = getTransactionPeriods(props.timeZone)[period.value];
   } else if (period.value === 'custom') {
     dateRange = {
       dateFrom: dateFrom.value || undefined,

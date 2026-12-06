@@ -40,7 +40,11 @@
           @apply="applyFilters"
         />
       </div>
-      <BHModal v-model="filtersOpen" :title="t('transactions.filters.title')">
+      <BHModal
+        v-model="filtersOpen"
+        :title="t('transactions.filters.title')"
+        large-close-target
+      >
         <TransactionFilterFields
           :filters="filters"
           :time-zone="household.timezone"
@@ -139,7 +143,7 @@
                   :operation="operation"
                   :currency="household.baseCurrency"
                   :to="detailTo(operation)"
-                  @click.capture="rememberList($event, operation)"
+                  @click.capture="openDetail($event, operation)"
                 />
               </li>
             </ul>
@@ -164,7 +168,6 @@
 </template>
 
 <script setup lang="ts">
-import { isPlainNavigationClick } from '~/composables/useTransactionListReturn';
 import { ApiError } from '~/types/api';
 import type { CategorySummary } from '~/types/transaction';
 import type { Operation, OperationPage } from '~/types/operation';
@@ -342,9 +345,10 @@ function detailTo(operation: Operation) {
   });
 }
 
-function rememberList(event: MouseEvent, operation: Operation) {
-  if (page.value && isPlainNavigationClick(event)) {
-    listReturn.remember(
+function openDetail(event: MouseEvent, operation: Operation) {
+  if (page.value) {
+    return listReturn.openDetail(
+      event,
       household.id,
       route.fullPath,
       detailTo(operation),

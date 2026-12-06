@@ -13,6 +13,7 @@ interface Props {
   locale?: string;
   showSign?: boolean;
   compact?: boolean;
+  minimumFractionDigits?: number | 'currency';
   maximumFractionDigits?: number;
   size?: 'sm' | 'md' | 'lg';
 }
@@ -22,6 +23,7 @@ const props = withDefaults(defineProps<Props>(), {
   locale: undefined,
   showSign: false,
   compact: false,
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   size: 'md',
 });
@@ -42,13 +44,26 @@ const amount = computed<DecimalString>(() =>
 // vs "10,00 €" in fr).
 const formattedAmount = computed(() => {
   const activeLocale = props.locale ?? currentLocale.value;
+  const currencyFormatter = new Intl.NumberFormat(activeLocale, {
+    style: 'currency',
+    currency: props.currency,
+  });
+  const minimumFractionDigits =
+    props.minimumFractionDigits === 'currency'
+      ? (currencyFormatter.resolvedOptions().minimumFractionDigits ?? 2)
+      : props.minimumFractionDigits;
   const number = new Intl.NumberFormat(activeLocale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: props.maximumFractionDigits,
+    minimumFractionDigits,
+    maximumFractionDigits: Math.max(
+      minimumFractionDigits,
+      props.maximumFractionDigits,
+    ),
     notation: props.compact ? 'compact' : 'standard',
   }).format(amount.value as Intl.StringNumericLiteral);
 
-  const symbol = getCurrencySymbol(props.currency, activeLocale);
+  const symbol =
+    currencyFormatter.formatToParts(0).find((part) => part.type === 'currency')
+      ?.value ?? props.currency;
   const signed = props.showSign && isPositive.value ? `+${number}` : number;
   return `${signed} ${symbol}`;
 });
@@ -56,16 +71,6 @@ const formattedAmount = computed(() => {
 const isPositive = computed(
   () => !amount.value.startsWith('-') && !isZero.value,
 );
-
-function getCurrencySymbol(currency: string, locale: string): string {
-  const parts = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).formatToParts(0);
-  return parts.find((p) => p.type === 'currency')?.value ?? currency;
-}
 
 const sizeClass = computed(() => `bh-currency-display--${props.size}`);
 
