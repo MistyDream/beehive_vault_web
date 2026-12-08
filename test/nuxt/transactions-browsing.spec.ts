@@ -487,6 +487,49 @@ describe('transaction browsing', () => {
     },
   );
 
+  it('keeps an applied custom month when changing only the account after household midnight', async () => {
+    const dateFrom = '2026-09-01';
+    const dateTo = '2026-09-30';
+    vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+    try {
+      const wrapper = await mountSuspended(App, { route: '/transactions' });
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+      );
+      const form = wrapper.get('.transaction-filters form');
+      await form.get('select[name="period"]').setValue('custom');
+      const [fromInput, toInput] = form.findAll('input[type="date"]');
+      await fromInput!.setValue(dateFrom);
+      await toInput!.setValue(dateTo);
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)).toMatchObject({ dateFrom, dateTo }),
+      );
+
+      // Midnight in Paris, while the UTC date is still September 30.
+      vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+      await form.get('select[name="accountId"]').setValue(account.id);
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)?.accountId).toBe(account.id),
+      );
+      expect(listRequests.at(-1)).toEqual({
+        accountId: account.id,
+        dateFrom,
+        dateTo,
+        page: '1',
+        limit: '50',
+      });
+      expect(useRouter().currentRoute.value.query).toEqual({
+        accountId: account.id,
+        dateFrom,
+        dateTo,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('uses the large close target in the transaction filter dialog', async () => {
     const wrapper = await mountSuspended(App, {
       route: '/transactions',

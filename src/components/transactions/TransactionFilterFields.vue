@@ -5,6 +5,7 @@
       name="period"
       :label="t('transactions.filters.period')"
       :options="periodOptions"
+      @update:model-value="periodChanged = true"
     />
     <BHSelect
       v-model="accountId"
@@ -67,6 +68,7 @@ const { t } = useI18n();
 const dateFrom = ref('');
 const dateTo = ref('');
 const period = ref('all');
+const periodChanged = ref(false);
 const accountId = ref('');
 const nature = ref('');
 const category = ref('');
@@ -83,6 +85,7 @@ watch(
       ? 'uncategorized'
       : (filters.categoryId ?? '');
     dateError.value = '';
+    periodChanged.value = false;
     period.value =
       Object.entries(getTransactionPeriods(props.timeZone)).find(
         ([, range]) =>
@@ -138,7 +141,10 @@ function adjustCategory(selectedNature: string) {
 function apply() {
   let dateRange: Pick<TransactionFilters, 'dateFrom' | 'dateTo'> = {};
   if (period.value === 'current' || period.value === 'previous') {
-    dateRange = getTransactionPeriods(props.timeZone)[period.value];
+    // Applied dates can match a shortcut without the user having selected it.
+    dateRange = periodChanged.value
+      ? getTransactionPeriods(props.timeZone)[period.value]
+      : { dateFrom: props.filters.dateFrom, dateTo: props.filters.dateTo };
   } else if (period.value === 'custom') {
     dateRange = {
       dateFrom: dateFrom.value || undefined,
@@ -156,6 +162,7 @@ function apply() {
   }
 
   dateError.value = '';
+  periodChanged.value = false;
   const selectedNature = natures.find((value) => value === nature.value);
   const selectedCategory = selectedNature === 'transfer' ? '' : category.value;
   emit('apply', {
