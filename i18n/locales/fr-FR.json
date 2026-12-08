@@ -96,7 +96,7 @@
         "all": "Toutes les dates",
         "current": "Mois courant",
         "previous": "Mois précédent",
-        "custom": "Période personnalisée"
+        "custom": "Plage de dates"
       },
       "date_from": "Date de début",
       "date_to": "Date de fin",

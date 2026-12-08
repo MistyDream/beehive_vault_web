@@ -481,11 +481,67 @@ describe('transaction browsing', () => {
           dateFrom,
           dateTo,
         });
+        const form = wrapper.get('.transaction-filters form');
+        expect(form.get('select[name="period"]').element).toHaveProperty(
+          'value',
+          'custom',
+        );
+        expect(
+          form
+            .findAll<HTMLInputElement>('input[type="date"]')
+            .map(({ element }) => element.value),
+        ).toEqual([dateFrom, dateTo]);
       } finally {
         vi.useRealTimers();
       }
     },
   );
+
+  it('opens a full month as a fixed range and lets the user select the new current month directly', async () => {
+    const september = { dateFrom: '2026-09-01', dateTo: '2026-09-30' };
+    const october = { dateFrom: '2026-10-01', dateTo: '2026-10-31' };
+    vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+    try {
+      const wrapper = await mountSuspended(App, {
+        route: '/transactions?dateFrom=2026-09-01&dateTo=2026-09-30',
+      });
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+      );
+      expect(listRequests.at(-1)).toMatchObject({ ...september, page: '1' });
+      const form = wrapper.get('.transaction-filters form');
+      const period = form.get('select[name="period"]');
+      const dates = () =>
+        form
+          .findAll<HTMLInputElement>('input[type="date"]')
+          .map(({ element }) => element.value);
+      expect(period.element).toHaveProperty('value', 'custom');
+      expect(period.get('option[value="custom"]').text()).toBe(
+        'Plage de dates',
+      );
+      expect(dates()).toEqual([september.dateFrom, september.dateTo]);
+
+      // Midnight in Paris, while the UTC date is still September 30.
+      vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+      expect(dates()).toEqual([september.dateFrom, september.dateTo]);
+      await period.setValue('current');
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)).toMatchObject({ ...october, page: '1' }),
+      );
+      expect(useRouter().currentRoute.value.query).toEqual(october);
+      expect(dates()).toEqual([october.dateFrom, october.dateTo]);
+
+      const requestCount = listRequests.length;
+      await period.setValue('current');
+      await form.trigger('submit');
+      expect(period.element).toHaveProperty('value', 'custom');
+      expect(dates()).toEqual([october.dateFrom, october.dateTo]);
+      expect(listRequests).toHaveLength(requestCount);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('keeps an applied custom month when changing only the account after household midnight', async () => {
     const dateFrom = '2026-09-01';

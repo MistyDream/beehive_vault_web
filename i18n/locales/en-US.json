@@ -96,7 +96,7 @@
         "all": "All dates",
         "current": "Current month",
         "previous": "Previous month",
-        "custom": "Custom period"
+        "custom": "Date range"
       },
       "date_from": "Start date",
       "date_to": "End date",

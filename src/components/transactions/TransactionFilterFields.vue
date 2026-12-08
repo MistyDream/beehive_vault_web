@@ -5,7 +5,6 @@
       name="period"
       :label="t('transactions.filters.period')"
       :options="periodOptions"
-      @update:model-value="periodChanged = true"
     />
     <BHSelect
       v-model="accountId"
@@ -68,29 +67,29 @@ const { t } = useI18n();
 const dateFrom = ref('');
 const dateTo = ref('');
 const period = ref('all');
-const periodChanged = ref(false);
 const accountId = ref('');
 const nature = ref('');
 const category = ref('');
 const dateError = ref('');
 
+type DateRange = Pick<TransactionFilters, 'dateFrom' | 'dateTo'>;
+
+function setPeriodFromDates({ dateFrom: start, dateTo: end }: DateRange) {
+  dateFrom.value = start ?? '';
+  dateTo.value = end ?? '';
+  period.value = start || end ? 'custom' : 'all';
+}
+
 watch(
   () => props.filters,
   (filters) => {
-    dateFrom.value = filters.dateFrom ?? '';
-    dateTo.value = filters.dateTo ?? '';
+    setPeriodFromDates(filters);
     accountId.value = filters.accountId ?? '';
     nature.value = filters.nature ?? '';
     category.value = filters.uncategorized
       ? 'uncategorized'
       : (filters.categoryId ?? '');
     dateError.value = '';
-    periodChanged.value = false;
-    period.value =
-      Object.entries(getTransactionPeriods(props.timeZone)).find(
-        ([, range]) =>
-          range.dateFrom === dateFrom.value && range.dateTo === dateTo.value,
-      )?.[0] ?? (dateFrom.value || dateTo.value ? 'custom' : 'all');
   },
   { immediate: true },
 );
@@ -139,12 +138,9 @@ function adjustCategory(selectedNature: string) {
 }
 
 function apply() {
-  let dateRange: Pick<TransactionFilters, 'dateFrom' | 'dateTo'> = {};
+  let dateRange: DateRange = {};
   if (period.value === 'current' || period.value === 'previous') {
-    // Applied dates can match a shortcut without the user having selected it.
-    dateRange = periodChanged.value
-      ? getTransactionPeriods(props.timeZone)[period.value]
-      : { dateFrom: props.filters.dateFrom, dateTo: props.filters.dateTo };
+    dateRange = getTransactionPeriods(props.timeZone)[period.value];
   } else if (period.value === 'custom') {
     dateRange = {
       dateFrom: dateFrom.value || undefined,
@@ -162,7 +158,8 @@ function apply() {
   }
 
   dateError.value = '';
-  periodChanged.value = false;
+  // Applying the same dates might leave the URL unchanged.
+  setPeriodFromDates(dateRange);
   const selectedNature = natures.find((value) => value === nature.value);
   const selectedCategory = selectedNature === 'transfer' ? '' : category.value;
   emit('apply', {
