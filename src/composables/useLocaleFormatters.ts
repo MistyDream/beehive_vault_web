@@ -20,6 +20,13 @@ export function useLocaleFormatters() {
         year: 'numeric',
       }),
   );
+  const calendarDateFmt = computed(
+    () =>
+      new Intl.DateTimeFormat(locale.value, {
+        dateStyle: 'long',
+        timeZone: 'UTC',
+      }),
+  );
   const relativeFmt = computed(
     () => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }),
   );
@@ -27,6 +34,8 @@ export function useLocaleFormatters() {
   const formatQuantity = (value: number) => quantityFmt.value.format(value);
   const formatPercent = (value: number) => percentFmt.value.format(value);
   const formatDate = (iso: string) => dateFmt.value.format(new Date(iso));
+  const formatCalendarDate = (iso: string) =>
+    calendarDateFmt.value.format(new Date(iso));
 
   const relativeUnits: Array<[Intl.RelativeTimeFormatUnit, number]> = [
     ['year', 60 * 60 * 24 * 365],
@@ -72,6 +81,7 @@ export function useLocaleFormatters() {
     formatQuantity,
     formatPercent,
     formatDate,
+    formatCalendarDate,
     formatRelative,
     parseLocalizedNumber,
   };

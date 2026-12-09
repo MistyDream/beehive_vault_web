@@ -69,6 +69,84 @@
     "skip_to_main": "Aller au contenu principal",
     "logo_label": "Logo Beehive Vault"
   },
+  "transactions": {
+    "account": "Compte",
+    "category": "Catégorie",
+    "uncategorized": "Non catégorisé",
+    "transfer_accounts": "{source} vers {destination}",
+    "natures": {
+      "income": "Revenu",
+      "expense": "Dépense",
+      "transfer": "Transfert"
+    },
+    "filters": {
+      "title": "Filtres",
+      "search": "Rechercher",
+      "search_placeholder": "Libellé ou note",
+      "active": "Filtres actifs",
+      "active_count": "Aucun filtre actif | Un filtre actif | {count} filtres actifs",
+      "all_accounts": "Tous les comptes",
+      "all_natures": "Toutes les natures",
+      "all_categories": "Toutes les catégories",
+      "selected_account": "Compte sélectionné",
+      "selected_category": "Catégorie sélectionnée",
+      "nature": "Nature",
+      "period": "Période",
+      "periods": {
+        "all": "Toutes les dates",
+        "current": "Mois courant",
+        "previous": "Mois précédent",
+        "custom": "Plage de dates"
+      },
+      "date_from": "Date de début",
+      "date_to": "Date de fin",
+      "range": "Du {from} au {to}",
+      "unbounded": "date non définie",
+      "invalid_date_range": "La date de début doit précéder ou être égale à la date de fin.",
+      "apply": "Appliquer",
+      "clear": "Effacer les filtres",
+      "load_error": "Les comptes ou les catégories n’ont pas pu être chargés."
+    },
+    "loading": "Chargement des transactions…",
+    "loading_more": "Chargement de la page suivante…",
+    "load_more": "Afficher plus",
+    "loaded_count": "Aucune opération affichée | Une opération affichée | {count} opérations affichées",
+    "load_error": "Les transactions n’ont pas pu être chargées.",
+    "empty": {
+      "title": "Aucune transaction",
+      "description": "Les premières opérations de ce foyer apparaîtront ici."
+    },
+    "no_results": {
+      "title": "Aucun résultat",
+      "description": "Aucune opération ne correspond aux filtres actifs."
+    },
+    "detail": {
+      "title": "Détail de l’opération",
+      "back": "Retour aux transactions",
+      "information": "Informations",
+      "economic_amount": "Effet sur le patrimoine",
+      "nominal_amount": "Montant nominal",
+      "account_amount": "Montant sur le compte",
+      "date": "Date de comptabilisation",
+      "origin": "Origine",
+      "origins": {
+        "manual": "Saisie manuelle",
+        "import": "Import"
+      },
+      "effects": {
+        "standard": "Effet standard",
+        "reversal": "Effet inversé"
+      },
+      "label": "Libellé",
+      "note": "Note",
+      "movements": "Mouvements du transfert",
+      "source": "Mouvement source",
+      "destination": "Mouvement destination",
+      "loading": "Chargement de l’opération…",
+      "load_error": "L’opération n’a pas pu être chargée.",
+      "not_found": "Cette opération est introuvable dans le foyer actif."
+    }
+  },
   "nav": {
     "main": "Navigation principale",
     "open_menu": "Ouvrir le menu",

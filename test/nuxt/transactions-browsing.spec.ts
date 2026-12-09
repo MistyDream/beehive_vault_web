@@ -1,0 +1,728 @@
+import { readFileSync } from 'node:fs';
+import { enableAutoUnmount } from '@vue/test-utils';
+import {
+  mockNuxtImport,
+  mountSuspended,
+  registerEndpoint,
+} from '@nuxt/test-utils/runtime';
+import { getQuery, setResponseStatus } from 'h3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+
+import App from '~/app.vue';
+import type { Account, AccountCollection } from '~/types/account';
+import type { Category } from '~/types/category';
+import type { OperationPage } from '~/types/operation';
+import type { TransactionOperation } from '~/types/transaction';
+import type { Transfer, TransferOperation } from '~/types/transfer';
+
+const { global: i18n } = createI18n({
+  legacy: false,
+  locale: 'fr',
+  messages: {
+    fr: JSON.parse(readFileSync('i18n/locales/fr-FR.json', 'utf8')),
+  },
+});
+mockNuxtImport('useI18n', () => () => i18n);
+
+const householdId = 'household-personal';
+const timestamp = '2026-09-10T12:00:00Z';
+const account: Account = {
+  id: 'account-checking',
+  householdId,
+  name: 'Checking account',
+  kind: 'checking',
+  currency: 'EUR',
+  institutionId: null,
+  latestBalance: null,
+  balanceDate: null,
+  calculatedBalance: '0',
+  archivedAt: null,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+const accountSummary = {
+  id: account.id,
+  name: account.name,
+  kind: account.kind,
+  archived: false,
+};
+const savingsAccount = {
+  ...account,
+  id: 'account-savings',
+  name: 'Savings account',
+  kind: 'savings' as const,
+};
+const category: Category = {
+  id: 'category-groceries',
+  householdId,
+  name: 'Groceries',
+  kind: 'expense',
+  archivedAt: null,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+const transaction: TransactionOperation = {
+  operationType: 'transaction',
+  id: 'transaction-refund',
+  householdId,
+  label: 'Store refund',
+  bookingDate: '2026-09-10',
+  nature: 'expense',
+  amount: '9007199254740993.2501',
+  economicAmount: '9007199254740993.2501',
+  accountAmount: '9007199254740993.2501',
+  effect: 'reversal',
+  category: null,
+  origin: 'import',
+  note: 'Returned item',
+  account: accountSummary,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+const transfer: TransferOperation = {
+  operationType: 'transfer',
+  id: 'transfer-savings',
+  householdId,
+  bookingDate: '2026-09-10',
+  amount: '120.125',
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  source: {
+    transactionId: 'movement-sent',
+    account: accountSummary,
+    bookingDate: '2026-09-10',
+    label: 'Move savings',
+    accountAmount: '-120.125',
+    note: 'September reserve',
+  },
+  destination: {
+    transactionId: 'movement-received',
+    account: {
+      id: savingsAccount.id,
+      name: savingsAccount.name,
+      kind: savingsAccount.kind,
+      archived: false,
+    },
+    bookingDate: '2026-09-11',
+    label: 'Receive savings',
+    accountAmount: '120.125',
+    note: 'Reserve credited',
+  },
+};
+const transferDetail: Transfer = {
+  id: transfer.id,
+  householdId,
+  amount: transfer.amount,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  source: {
+    transactionId: transfer.source.transactionId,
+    accountId: account.id,
+    bookingDate: transfer.source.bookingDate,
+    label: transfer.source.label,
+    amount: transfer.source.accountAmount,
+    note: transfer.source.note,
+  },
+  destination: {
+    transactionId: transfer.destination.transactionId,
+    accountId: savingsAccount.id,
+    bookingDate: transfer.destination.bookingDate,
+    label: transfer.destination.label,
+    amount: transfer.destination.accountAmount,
+    note: transfer.destination.note,
+  },
+};
+const income: TransactionOperation = {
+  ...transaction,
+  id: 'transaction-income',
+  label: 'Salary deposit',
+  nature: 'income',
+  amount: '2500',
+  economicAmount: '2500',
+  accountAmount: '2500',
+  effect: 'standard',
+};
+const olderOperation: TransactionOperation = {
+  ...transaction,
+  id: 'transaction-older',
+  bookingDate: '2026-09-09',
+  label: 'Earlier purchase',
+};
+const categorizedExpenses = [
+  { label: 'Market purchase', bookingDate: '2026-09-10' },
+  { label: 'Bakery purchase', bookingDate: '2026-09-09' },
+  { label: 'Supermarket purchase', bookingDate: '2026-09-08' },
+].map<TransactionOperation>((operation, index) => ({
+  ...transaction,
+  ...operation,
+  id: `transaction-groceries-${index}`,
+  amount: '24.50',
+  economicAmount: '-24.50',
+  accountAmount: '-24.50',
+  effect: 'standard',
+  category: {
+    id: category.id,
+    name: category.name,
+    kind: category.kind,
+    archived: false,
+  },
+  note: 'September reserve',
+}));
+const accounts: AccountCollection = {
+  items: [account, savingsAccount],
+  totals: { daily: '0', savings: '0', liabilities: '0' },
+};
+const basePath = `/api/households/${householdId}`;
+let listRequests: ReturnType<typeof getQuery>[] = [];
+let transferRequests = 0;
+let listUnavailable = false;
+let emptyHousehold = false;
+let listBarrier: Promise<void> | undefined;
+let householdCurrency = 'EUR';
+let transactionDetail = transaction;
+
+registerEndpoint('/api/households', () => [
+  {
+    id: householdId,
+    name: 'Personal household',
+    baseCurrency: householdCurrency,
+    timezone: 'Europe/Paris',
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+]);
+registerEndpoint('/api/institutions', () => []);
+registerEndpoint(`${basePath}/accounts`, (event) =>
+  getQuery(event).status === 'archived' ? { ...accounts, items: [] } : accounts,
+);
+registerEndpoint(`${basePath}/accounts/${account.id}`, () => account);
+registerEndpoint(
+  `${basePath}/accounts/${savingsAccount.id}`,
+  () => savingsAccount,
+);
+registerEndpoint(`${basePath}/accounts/${account.id}/balances`, () => []);
+registerEndpoint(`${basePath}/categories`, () => [category]);
+registerEndpoint(`${basePath}/transactions`, async (event) => {
+  const query = getQuery(event);
+  listRequests.push(query);
+  await listBarrier;
+  if (listUnavailable) {
+    setResponseStatus(event, 400);
+    return {
+      type: 'urn:problem:invalid-query',
+      title: 'The service rejected this query',
+      status: 400,
+      code: 'query_validation_failed',
+    };
+  }
+  const page = Number(query.page);
+  const noMatches = emptyHousehold || query.search === 'missing';
+  const operations = noMatches
+    ? []
+    : query.categoryId === category.id
+      ? categorizedExpenses
+      : [transaction, transfer, income, olderOperation];
+  const limit = 2;
+  const response: OperationPage = {
+    items: operations.slice((page - 1) * limit, page * limit),
+    page,
+    limit,
+    total: operations.length,
+  };
+  return response;
+});
+registerEndpoint(
+  `${basePath}/transactions/${transaction.id}`,
+  () => transactionDetail,
+);
+registerEndpoint(`${basePath}/transfers/${transfer.id}`, () => {
+  transferRequests++;
+  return transferDetail;
+});
+
+enableAutoUnmount(afterEach);
+
+beforeEach(() => {
+  listRequests = [];
+  transferRequests = 0;
+  listUnavailable = false;
+  emptyHousehold = false;
+  listBarrier = undefined;
+  householdCurrency = 'EUR';
+  transactionDetail = transaction;
+  clearNuxtData();
+});
+
+describe('transaction browsing', () => {
+  it('uses the account link, appends the API page in order and restores it after a transfer detail', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: `/accounts/${account.id}`,
+      attachTo: document.body,
+    });
+    const accountListUrl = `/transactions?accountId=${account.id}`;
+    const accountLink = () => wrapper.find(`a[href="${accountListUrl}"]`);
+    await vi.waitFor(() => expect(accountLink().exists()).toBe(true));
+    // Nuxt's mount helper stubs RouterLink, so follow its rendered href with the real router.
+    const router = useRouter();
+    await router.push(accountLink().attributes('href'));
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    expect(listRequests.at(-1)).toEqual({
+      accountId: account.id,
+      page: '1',
+      limit: '50',
+    });
+    expect(
+      wrapper.findAll('.transaction-row').map((row) => row.text()),
+    ).toEqual([
+      expect.stringContaining(transaction.label),
+      expect.stringContaining(transfer.source.label),
+    ]);
+    expect(wrapper.text()).toContain('Non catégorisé');
+    expect(wrapper.text()).toContain(',2501');
+
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests.at(-1)).toEqual({
+      accountId: account.id,
+      page: '2',
+      limit: '2',
+    });
+    expect(
+      wrapper.findAll('.transaction-day li').map((row) => row.text()),
+    ).toEqual([
+      expect.stringContaining(transaction.label),
+      expect.stringContaining(transfer.source.label),
+      expect.stringContaining(income.label),
+      expect.stringContaining(olderOperation.label),
+    ]);
+    expect(wrapper.findAll('.transaction-day')).toHaveLength(2);
+    expect(wrapper.find('.transactions-load-more').exists()).toBe(false);
+    const listRequestCount = listRequests.length;
+
+    const transferLink = wrapper.get(
+      'a.transaction-row[href*="/transfer/transfer-savings"]',
+    );
+    await transferLink.trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(transfer.destination.note),
+    );
+    expect(transferRequests).toBe(1);
+    const movements = wrapper.findAll('.transaction-movement');
+    expect(movements).toHaveLength(2);
+    expect(movements[0]?.text()).toContain(transfer.source.account.name);
+    expect(movements[0]?.text()).toContain('-120,125');
+    expect(movements[1]?.text()).toContain(transfer.destination.account.name);
+    expect(movements[1]?.text()).toContain('+120,125');
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(router.currentRoute.value.fullPath).toBe(accountListUrl);
+    expect(listRequests).toHaveLength(listRequestCount);
+    expect(document.activeElement).toBe(wrapper.get('h1').element);
+  });
+
+  it('sends URL filters, resets pagination after searching and prevents incompatible category choices', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: `/transactions?accountId=${account.id}&dateFrom=2026-09-01&dateTo=2026-09-30&nature=expense&categoryId=${category.id}&search=reserve`,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    expect(listRequests.at(-1)).toEqual({
+      accountId: account.id,
+      dateFrom: '2026-09-01',
+      dateTo: '2026-09-30',
+      nature: 'expense',
+      categoryId: category.id,
+      search: 'reserve',
+      page: '1',
+      limit: '50',
+    });
+    expect(
+      wrapper.findAll('.transaction-row strong').map((row) => row.text()),
+    ).toEqual(categorizedExpenses.slice(0, 2).map(({ label }) => label));
+    expect(
+      wrapper
+        .findAll('.transaction-row')
+        .every((row) => row.text().includes(category.name)),
+    ).toBe(true);
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(
+        wrapper.findAll('.transaction-row strong').map((row) => row.text()),
+      ).toEqual(categorizedExpenses.map(({ label }) => label)),
+    );
+    await wrapper.get('input[type="search"]').setValue('missing');
+    await wrapper.get('form[role="search"]').trigger('submit');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Aucun résultat'));
+    expect(listRequests.at(-1)).toMatchObject({
+      search: 'missing',
+      page: '1',
+      limit: '50',
+    });
+    expect(useRouter().currentRoute.value.query.search).toBe('missing');
+    expect(wrapper.findAll('.transaction-row')).toHaveLength(0);
+
+    await wrapper.get('select[name="category"]').setValue('uncategorized');
+    await wrapper.get('.transaction-filters form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(listRequests.at(-1)?.uncategorized).toBe('true'),
+    );
+    expect(listRequests.at(-1)?.categoryId).toBeUndefined();
+    await wrapper.get('select[name="nature"]').setValue('transfer');
+    expect(
+      wrapper.get('select[name="category"]').attributes('disabled'),
+    ).toBeDefined();
+    await wrapper.get('.transaction-filters form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(listRequests.at(-1)?.nature).toBe('transfer'),
+    );
+    expect(listRequests.at(-1)?.uncategorized).toBeUndefined();
+    expect(useRouter().currentRoute.value.query.uncategorized).toBeUndefined();
+  });
+
+  it('restores the first list visit after navigating back through another detail and list', async () => {
+    const accountPath = `/accounts/${account.id}`;
+    const firstList = `/transactions?accountId=${account.id}`;
+    const wrapper = await mountSuspended(App, { route: accountPath });
+    const router = useRouter();
+    const firstDetail = `/transactions/transfer/${transfer.id}`;
+    const secondDetail = `/transactions/transaction/${transaction.id}`;
+    await router.push(firstList);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+
+    const firstLink = wrapper.get(`a.transaction-row[href^="${firstDetail}?"]`);
+    await firstLink.trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+
+    await router.push(
+      wrapper
+        .get('.bh-desktop-sidebar a[href="/transactions"]')
+        .attributes('href'),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    const secondLink = wrapper.get(`a.transaction-row[href="${secondDetail}"]`);
+    await secondLink.trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe(transaction.label),
+    );
+
+    router.go(-2);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+    const requestCount = listRequests.length;
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(firstList),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests).toHaveLength(requestCount);
+
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(accountPath),
+    );
+    const accountListRequests = () =>
+      listRequests.filter(({ accountId }) => accountId === account.id);
+    const accountRequestCount = accountListRequests().length;
+    await router.push(firstList);
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    expect(accountListRequests().slice(accountRequestCount)).toEqual([
+      { accountId: account.id, page: '1', limit: '50' },
+    ]);
+  });
+
+  it.each([
+    ['current', '2026-10-01', '2026-10-31'],
+    ['previous', '2026-09-01', '2026-09-30'],
+  ])(
+    'applies the %s month in the household time zone after midnight while the list stays open',
+    async (period, dateFrom, dateTo) => {
+      vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+      try {
+        const wrapper = await mountSuspended(App, { route: '/transactions' });
+        await vi.waitFor(() =>
+          expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+        );
+        await wrapper.get('select[name="period"]').setValue(period);
+
+        // Midnight in Paris, while the UTC date is still September 30.
+        vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+        await wrapper.get('.transaction-filters form').trigger('submit');
+        await vi.waitFor(() =>
+          expect(listRequests.at(-1)).toMatchObject({
+            dateFrom,
+            dateTo,
+            page: '1',
+          }),
+        );
+        expect(useRouter().currentRoute.value.query).toMatchObject({
+          dateFrom,
+          dateTo,
+        });
+        const form = wrapper.get('.transaction-filters form');
+        expect(form.get('select[name="period"]').element).toHaveProperty(
+          'value',
+          'custom',
+        );
+        expect(
+          form
+            .findAll<HTMLInputElement>('input[type="date"]')
+            .map(({ element }) => element.value),
+        ).toEqual([dateFrom, dateTo]);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('opens a full month as a fixed range and lets the user select the new current month directly', async () => {
+    const september = { dateFrom: '2026-09-01', dateTo: '2026-09-30' };
+    const october = { dateFrom: '2026-10-01', dateTo: '2026-10-31' };
+    vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+    try {
+      const wrapper = await mountSuspended(App, {
+        route: '/transactions?dateFrom=2026-09-01&dateTo=2026-09-30',
+      });
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+      );
+      expect(listRequests.at(-1)).toMatchObject({ ...september, page: '1' });
+      const form = wrapper.get('.transaction-filters form');
+      const period = form.get('select[name="period"]');
+      const dates = () =>
+        form
+          .findAll<HTMLInputElement>('input[type="date"]')
+          .map(({ element }) => element.value);
+      expect(period.element).toHaveProperty('value', 'custom');
+      expect(period.get('option[value="custom"]').text()).toBe(
+        'Plage de dates',
+      );
+      expect(dates()).toEqual([september.dateFrom, september.dateTo]);
+
+      // Midnight in Paris, while the UTC date is still September 30.
+      vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+      expect(dates()).toEqual([september.dateFrom, september.dateTo]);
+      await period.setValue('current');
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)).toMatchObject({ ...october, page: '1' }),
+      );
+      expect(useRouter().currentRoute.value.query).toEqual(october);
+      expect(dates()).toEqual([october.dateFrom, october.dateTo]);
+
+      const requestCount = listRequests.length;
+      await period.setValue('current');
+      await form.trigger('submit');
+      expect(period.element).toHaveProperty('value', 'custom');
+      expect(dates()).toEqual([october.dateFrom, october.dateTo]);
+      expect(listRequests).toHaveLength(requestCount);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps an applied custom month when changing only the account after household midnight', async () => {
+    const dateFrom = '2026-09-01';
+    const dateTo = '2026-09-30';
+    vi.setSystemTime(new Date('2026-09-30T21:59:59Z'));
+    try {
+      const wrapper = await mountSuspended(App, { route: '/transactions' });
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+      );
+      const form = wrapper.get('.transaction-filters form');
+      await form.get('select[name="period"]').setValue('custom');
+      const [fromInput, toInput] = form.findAll('input[type="date"]');
+      await fromInput!.setValue(dateFrom);
+      await toInput!.setValue(dateTo);
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)).toMatchObject({ dateFrom, dateTo }),
+      );
+
+      // Midnight in Paris, while the UTC date is still September 30.
+      vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+      await form.get('select[name="accountId"]').setValue(account.id);
+      await form.trigger('submit');
+      await vi.waitFor(() =>
+        expect(listRequests.at(-1)?.accountId).toBe(account.id),
+      );
+      expect(listRequests.at(-1)).toEqual({
+        accountId: account.id,
+        dateFrom,
+        dateTo,
+        page: '1',
+        limit: '50',
+      });
+      expect(useRouter().currentRoute.value.query).toEqual({
+        accountId: account.id,
+        dateFrom,
+        dateTo,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the large close target in the transaction filter dialog', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: '/transactions',
+      attachTo: document.body,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transactions-toolbar__mobile').exists()).toBe(true),
+    );
+    await wrapper.get('.transactions-toolbar__mobile').trigger('click');
+    const dialog = document.body.querySelector('[role="dialog"]');
+    const close = dialog?.querySelector<HTMLButtonElement>('.bh-modal__close');
+    expect(close?.getAttribute('aria-label')).toBe('Fermer');
+    expect(close?.classList.contains('bh-modal__close--large')).toBe(true);
+    close?.click();
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .get('.transactions-toolbar__mobile')
+          .attributes('aria-expanded'),
+      ).toBe('false'),
+    );
+  });
+
+  it('announces loading and list errors, then retries with the current filters', async () => {
+    let release = () => {};
+    listBarrier = new Promise((resolve) => {
+      release = resolve;
+    });
+    listUnavailable = true;
+    const wrapper = await mountSuspended(App, {
+      route: '/transactions?search=reserve',
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transactions-loading').attributes('role')).toBe(
+        'status',
+      ),
+    );
+    release();
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transactions-error').exists()).toBe(true),
+    );
+    expect(wrapper.get('.transactions-error [role="alert"]').text()).toContain(
+      'transactions',
+    );
+    listUnavailable = false;
+    await wrapper.get('.transactions-error button').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    expect(listRequests.at(-1)).toMatchObject({ search: 'reserve', page: '1' });
+  });
+
+  it('opens a regular transaction directly and shows the supplied effect, origin and note', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: `/transactions/transaction/${transaction.id}`,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe(transaction.label),
+    );
+    expect(wrapper.text()).toContain('Effet inversé');
+    expect(wrapper.text()).toContain('Import');
+    expect(wrapper.text()).toContain(transaction.note);
+    expect(wrapper.text()).toContain(',2501');
+    expect(wrapper.get(`a[href="/accounts/${account.id}"]`).text()).toBe(
+      account.name,
+    );
+    expect(wrapper.get('.transaction-back').attributes('href')).toBe(
+      '/transactions',
+    );
+  });
+
+  it.each([
+    ['BHD', '42,000'],
+    ['JPY', '42'],
+  ])(
+    'uses the customary decimal digits of %s in transaction details',
+    async (currency, expectedAmount) => {
+      householdCurrency = currency;
+      transactionDetail = {
+        ...transaction,
+        amount: '42.0000',
+        economicAmount: '42.0000',
+        accountAmount: '42.0000',
+      };
+      const wrapper = await mountSuspended(App, {
+        route: `/transactions/transaction/${transaction.id}`,
+      });
+      await vi.waitFor(() =>
+        expect(wrapper.get('h1').text()).toBe(transaction.label),
+      );
+      expect(
+        wrapper
+          .findAll('.bh-currency-display')
+          .map((amount) => amount.text().split(' ')[0]),
+      ).toEqual([`+${expectedAmount}`, expectedAmount, `+${expectedAmount}`]);
+    },
+  );
+
+  it('opens an unfiltered collection from navigation and distinguishes an empty household', async () => {
+    emptyHousehold = true;
+    const wrapper = await mountSuspended(App, {
+      route: `/accounts/${account.id}`,
+    });
+    const navigationLink = () =>
+      wrapper.find('.bh-desktop-sidebar a[href="/transactions"]');
+    await vi.waitFor(() => expect(navigationLink().exists()).toBe(true));
+    await useRouter().push(navigationLink().attributes('href'));
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transactions-empty h2').text()).toBe(
+        'Aucune transaction',
+      ),
+    );
+    expect(listRequests.at(-1)).toEqual({ page: '1', limit: '50' });
+    expect(wrapper.find('.transactions-empty button').exists()).toBe(false);
+  });
+
+  it('keeps the first page when loading the next page fails and retries the same page', async () => {
+    const wrapper = await mountSuspended(App, { route: '/transactions' });
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    listUnavailable = true;
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(
+        wrapper.get('.transactions-pagination [role="alert"]').text(),
+      ).toContain('transactions'),
+    );
+    expect(wrapper.findAll('.transaction-row')).toHaveLength(2);
+    listUnavailable = false;
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests.slice(-2)).toEqual([
+      { page: '2', limit: '2' },
+      { page: '2', limit: '2' },
+    ]);
+  });
+});
