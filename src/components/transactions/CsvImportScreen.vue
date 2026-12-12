@@ -29,13 +29,29 @@
         aria-hidden="true"
       />
       <div
-        v-if="message || invalidFields.length"
+        v-if="hasErrors"
         ref="summary"
         role="alert"
         tabindex="-1"
         class="csv-errors"
       >
         <p>{{ message || t('transactions.form.error.summary') }}</p>
+        <a
+          v-if="selectionError"
+          href="#csv-select-all"
+          @click.prevent="focusSelection()"
+        >
+          {{ selectionError }}
+        </a>
+        <a
+          v-for="issue in rowIssues"
+          :key="`${issue.line}-${issue.field}`"
+          :href="`#csv-${issue.field}-${issue.line}`"
+          @click.prevent="focusSelection(issue)"
+        >
+          {{ t('csv.line', { line: issue.line }) }} ·
+          {{ t(`csv.fields.${issue.field}`) }} · {{ issue.message }}
+        </a>
         <a
           v-for="field in invalidFields"
           :key="field"
@@ -72,6 +88,7 @@
             :options="accountOptions"
             :placeholder="t('common.select_placeholder')"
             :error="errors.accountId"
+            :disabled="!!busy"
             required
           />
           <BHFormField
@@ -105,24 +122,67 @@
           :errors="errors"
           :busy="!!busy"
         />
+        <template v-if="step === 'confirmation' && preview">
+          <BHTextInput
+            id="csv-fileName"
+            v-model="fileName"
+            :label="t('csv.fields.fileName')"
+            :error="errors.fileName"
+            :disabled="!!busy"
+            required
+            @keydown.enter.prevent
+            @update:model-value="delete fieldErrors.fileName"
+          />
+          <p class="font-medium">
+            {{ t('csv.selected_count', selected.length) }} ·
+            {{ t('csv.excluded_count', preview.rows.length - selected.length) }}
+          </p>
+          <p>{{ t('csv.review_help') }}</p>
+          <p>{{ t('csv.duplicate_help') }}</p>
+        </template>
+        <p v-if="step === 'result'" role="status" class="font-medium">
+          {{ t('csv.imported_count', importedCount) }} ·
+          {{ t('csv.duplicate_count', selected.length - importedCount) }}
+        </p>
         <CsvPreviewRows
-          v-if="step === 'preview' && preview"
-          :rows="preview.rows"
+          v-if="preview && step !== 'configuration' && step !== 'source'"
+          :key="step"
+          ref="list"
+          v-model:choices="choices"
+          :editable="step === 'preview'"
+          :rows="step === 'preview' ? preview.rows : selected"
+          :selected-count="selected.length"
           :currency="preview.currency"
+          :confirmation="confirmation"
+          :issues="rowIssues"
+          @edit="clearSelectionErrors"
         />
 
-        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+        <div v-if="step === 'result'" class="flex flex-wrap gap-3">
+          <BHButton
+            :to="localePath({ path: '/transactions', query: { accountId } })"
+          >
+            {{ t('csv.transactions') }}
+          </BHButton>
+          <BHButton id="csv-restart" variant="secondary" @click="restart">
+            {{ t('csv.restart') }}
+          </BHButton>
+          <BHButton id="csv-reimport" variant="ghost" @click="review">
+            {{ t('csv.reimport') }}
+          </BHButton>
+        </div>
+        <div v-else class="flex flex-col gap-3 sm:flex-row sm:justify-end">
           <BHButton
             v-if="step !== 'source'"
             class="csv-back"
             variant="secondary"
             :disabled="!!busy"
-            @click="goTo(step === 'preview' ? 'configuration' : 'source')"
+            @click="goTo(previousStep)"
           >
-            {{ t(step === 'preview' ? 'csv.correct' : 'csv.back') }}
+            {{ t(`csv.steps.${previousStep}`) }}
           </BHButton>
           <BHButton
-            v-if="step !== 'preview'"
+            v-if="step !== 'preview' || hasValidRows"
             type="submit"
             :disabled="!!busy || invalidStructure"
           >
@@ -139,11 +199,15 @@ import { isLiabilityAccountKind } from '~/constants/account';
 import type { Account } from '~/types/account';
 import { ApiError } from '~/types/api';
 import type {
+  CsvChoice,
   CsvColumn,
+  CsvConfirmation,
   CsvErrors,
   CsvField,
   CsvFormat,
   CsvPreview,
+  CsvRowIssue,
+  CsvSelection,
 } from '~/types/csv';
 import type { HouseholdId } from '~/types/household';
 import { inspectCsv } from '~/utils/csv-structure';
@@ -155,15 +219,27 @@ const route = useRoute();
 const { activeHousehold, initialize } = useActiveHousehold();
 const switchLocked = useHouseholdSwitchLock();
 const api = useAccountApi();
+const refreshOperation = useOperationRefresh(householdId);
+const toast = useToast();
 
-const steps = ['source', 'configuration', 'preview'] as const;
+const steps = [
+  'source',
+  'configuration',
+  'preview',
+  'confirmation',
+  'result',
+] as const;
 type Step = (typeof steps)[number];
 const step = ref<Step>('source');
+const previousStep = computed(
+  () => steps[steps.indexOf(step.value) - 1] ?? 'source',
+);
 const title = ref<HTMLElement>();
 const heading = ref<HTMLElement>();
 const form = ref<HTMLFormElement>();
 const summary = ref<HTMLElement>();
-const busy = ref<'loading' | 'reading' | 'analyzing' | null>('loading');
+type PendingAction = 'loading' | 'reading' | 'analyzing' | 'confirming';
+const busy = ref<PendingAction | null>('loading');
 const loadFailed = ref(false);
 const message = ref('');
 const fieldErrors = ref<CsvErrors>({});
@@ -214,11 +290,38 @@ const invalidFields = computed(() => {
   return fields.filter((field) => errors.value[field]);
 });
 const preview = shallowRef<CsvPreview>();
+const hasValidRows = computed(() =>
+  preview.value?.rows.some((row) => row.status === 'valid'),
+);
+const choices = ref<Record<number, CsvChoice>>({});
+const selected = computed(() =>
+  (preview.value?.rows ?? []).filter(
+    (row) => row.status === 'valid' && choices.value[row.line]?.selected,
+  ),
+);
+const reviewed = shallowRef<CsvSelection[]>([]);
+const confirmation = shallowRef<CsvConfirmation>();
+const importedCount = computed(() => {
+  const rows = confirmation.value?.rows ?? [];
+  return rows.filter((row) => row.status === 'imported').length;
+});
+const list = ref<{ reveal: (line: number) => void }>();
+const rowIssues = ref<CsvRowIssue[]>([]);
+const selectionError = ref('');
+const hasErrors = computed(
+  () =>
+    message.value ||
+    invalidFields.value.length ||
+    rowIssues.value.length ||
+    selectionError.value,
+);
 const retry = ref(false);
 const action = computed(() => {
   if (busy.value) return `csv.${busy.value}`;
   if (step.value === 'source') return 'csv.configure';
-  return retry.value ? 'common.retry' : 'csv.preview';
+  if (step.value === 'preview') return 'csv.review';
+  if (retry.value) return 'common.retry';
+  return step.value === 'confirmation' ? 'csv.confirm' : 'csv.preview';
 });
 
 let disposed = false;
@@ -232,11 +335,32 @@ onMounted(() => {
 });
 onScopeDispose(() => {
   disposed = true;
-  if (busy.value === 'analyzing') switchLocked.value = false;
+  if (busy.value === 'analyzing' || busy.value === 'confirming') {
+    switchLocked.value = false;
+  }
 });
 useEventListener('beforeunload', (event) => {
-  if (csv.value) event.preventDefault();
+  if (csv.value && step.value !== 'result') event.preventDefault();
 });
+
+function resetPreview() {
+  preview.value = undefined;
+  choices.value = {};
+  reviewed.value = [];
+  confirmation.value = undefined;
+  delete fieldErrors.value.fileName;
+  clearSelectionErrors();
+}
+
+function restart() {
+  resetPreview();
+  resetColumns();
+  csv.value = '';
+  fileName.value = '';
+  const input = form.value?.querySelector<HTMLInputElement>('#csv-file');
+  if (input) input.value = '';
+  goTo('source');
+}
 
 function resetColumns() {
   format.value.columns = { bookingDate: '', label: '', amount: '' };
@@ -246,7 +370,7 @@ watch(() => format.value.delimiter, resetColumns);
 watch(
   accountId,
   () => {
-    preview.value = undefined;
+    resetPreview();
     message.value = '';
     delete fieldErrors.value.accountId;
   },
@@ -258,7 +382,7 @@ watch(
     return { ...options, ...columns };
   },
   (next, previous) => {
-    preview.value = undefined;
+    resetPreview();
     message.value = '';
     retry.value = false;
     for (const field of Object.keys(next) as (keyof typeof next)[]) {
@@ -268,7 +392,15 @@ watch(
   { flush: 'sync' },
 );
 
+function clearSelectionErrors(line?: number) {
+  selectionError.value = '';
+  rowIssues.value = line
+    ? rowIssues.value.filter((issue) => issue.line !== line)
+    : [];
+}
+
 function clearErrors() {
+  clearSelectionErrors();
   message.value = '';
   fieldErrors.value = {};
   validateMappings.value = false;
@@ -281,8 +413,26 @@ function goTo(next: Step) {
   nextTick(() => heading.value?.focus());
 }
 
-function focusField(field: CsvField) {
+async function focusField(field: CsvField) {
+  if (field === 'fileName') {
+    if (!prepareReview()) return focusSummary();
+    step.value = 'confirmation';
+  } else if (field === 'file' || field === 'accountId') {
+    step.value = 'source';
+  } else {
+    step.value = 'configuration';
+  }
+  await nextTick();
   form.value?.querySelector<HTMLElement>(`#csv-${field}`)?.focus();
+}
+
+async function focusSelection(issue?: CsvRowIssue) {
+  step.value = 'preview';
+  await nextTick();
+  if (issue) list.value?.reveal(issue.line);
+  await nextTick();
+  const id = issue ? `${issue.field}-${issue.line}` : 'select-all';
+  form.value?.querySelector<HTMLElement>(`#csv-${id}`)?.focus();
 }
 
 function focusSummary() {
@@ -347,7 +497,9 @@ async function readFile(event: Event) {
 }
 
 async function advance() {
-  if (busy.value || !isCurrent() || step.value === 'preview') return;
+  if (busy.value || !isCurrent() || step.value === 'result') return;
+  if (step.value === 'preview') return review();
+  if (step.value === 'confirmation') return confirmImport();
   if (step.value === 'source') {
     if (!account.value)
       fieldErrors.value.accountId = t('transactions.form.error.accountId');
@@ -373,6 +525,13 @@ async function advance() {
   try {
     const result = await api.previewCsv(householdId, accountId.value, body);
     if (!isCurrent()) return;
+    const initial: Record<number, CsvChoice> = {};
+    for (const row of result.rows) {
+      if (row.status === 'valid') {
+        initial[row.line] = { selected: false, nature: '', effect: '' };
+      }
+    }
+    choices.value = initial;
     preview.value = result;
     goTo('preview');
   } catch (error) {
@@ -385,7 +544,75 @@ async function advance() {
   }
 }
 
-function handleFailure(error: unknown) {
+function review() {
+  clearErrors();
+  if (!prepareReview()) return focusSummary();
+  goTo('confirmation');
+}
+
+function prepareReview() {
+  if (!selected.value.length || selected.value.length > 5000) {
+    selectionError.value = t('csv.errors.invalid_selection_size');
+    return false;
+  }
+  const rows: CsvSelection[] = [];
+  for (const { line } of selected.value) {
+    const { nature, effect } = choices.value[line]!;
+    if (!nature || !effect) {
+      const field = !nature ? 'nature' : 'effect';
+      rowIssues.value = [{ line, field, message: t(`csv.errors.${field}`) }];
+      return false;
+    }
+    rows.push({ line, nature, effect });
+  }
+  reviewed.value = rows;
+  confirmation.value = undefined;
+  return true;
+}
+
+async function confirmImport() {
+  clearErrors();
+  const name = fileName.value.trim();
+  // Match any Unicode control character in the file name, without captures.
+  if (!name || [...name].length > 255 || /\p{Cc}/u.test(fileName.value)) {
+    fieldErrors.value.fileName = t('csv.errors.invalid_file_name');
+    return focusSummary();
+  }
+  const body = {
+    csv: csv.value,
+    format: format.value,
+    fileName: fileName.value,
+    rows: reviewed.value,
+  };
+  if (new TextEncoder().encode(JSON.stringify(body)).length > 2.5 * maxBytes) {
+    message.value = t('csv.errors.json_size');
+    return focusSummary();
+  }
+
+  busy.value = 'confirming';
+  switchLocked.value = true;
+  let result: CsvConfirmation;
+  try {
+    result = await api.confirmCsv(householdId, accountId.value, body);
+  } catch (error) {
+    if (!isCurrent()) return;
+    handleFailure(error, body.rows);
+    focusSummary();
+    return;
+  } finally {
+    busy.value = null;
+    if (!disposed) switchLocked.value = false;
+  }
+  if (isCurrent()) {
+    confirmation.value = result;
+    goTo('result');
+    toast.success(t('csv.completed'));
+  }
+  // The user may already be viewing a balance when the response arrives.
+  await refreshOperation('transaction');
+}
+
+function handleFailure(error: unknown, sent?: CsvSelection[]) {
   if (error instanceof ApiError) {
     if (error.code === 'household_not_found') {
       void initialize();
@@ -401,7 +628,7 @@ function handleFailure(error: unknown) {
       message.value = t('csv.errors.account_not_found');
       return;
     }
-    if (error.code === 'payload_too_large') {
+    if (error.code === 'payload_too_large' || error.status === 413) {
       message.value = t('csv.errors.payload_too_large');
       return;
     }
@@ -411,20 +638,40 @@ function handleFailure(error: unknown) {
         const field = fieldsByPointer.get(issue.pointer);
         const key = `csv.errors.${issue.code}`;
         const reason = t(te(key) ? key : 'csv.errors.invalid_value');
-        if (field) fieldErrors.value[field] = reason;
-        else message.value = reason;
+        // Match a selection pointer, capturing its zero-based index and field.
+        const pointer = /^#\/rows\/(\d+)\/(line|nature|effect)$/;
+        const match = pointer.exec(issue.pointer);
+        const row = match && sent?.[Number(match[1])];
+        if (match && row) {
+          rowIssues.value.push({
+            line: row.line,
+            field: match[2] as CsvRowIssue['field'],
+            message: reason,
+          });
+        } else if (issue.pointer === '#/rows') {
+          selectionError.value = reason;
+        } else if (field) {
+          fieldErrors.value[field] = reason;
+        } else message.value = reason;
       }
-      if (!message.value && !invalidFields.value.length) {
+      if (rowIssues.value.length || selectionError.value) {
+        step.value = 'preview';
+      } else if (invalidFields.value.length) {
+        step.value = fieldErrors.value.fileName
+          ? 'confirmation'
+          : 'configuration';
+      } else if (!message.value) {
         message.value = t('csv.errors.invalid_value');
       }
       return;
     }
   }
-  message.value = t('csv.errors.preview');
+  message.value = t(sent ? 'csv.errors.uncertain' : 'csv.errors.preview');
   retry.value = true;
 }
 
 const fieldsByPointer = new Map<string, CsvField>([
+  ['#/fileName', 'fileName'],
   ['#/format/delimiter', 'delimiter'],
   ['#/format/dateFormat', 'dateFormat'],
   ['#/format/decimalSeparator', 'decimalSeparator'],
