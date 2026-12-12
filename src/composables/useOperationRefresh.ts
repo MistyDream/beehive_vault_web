@@ -17,14 +17,11 @@ export function useOperationRefresh(householdId: HouseholdId) {
 
   return function refreshOperation(
     type: Operation['operationType'],
-    id: string,
+    id?: string,
   ) {
     listReturn.invalidate(householdId);
-    const keys = [
-      `balances:${householdId}`,
-      `transaction-list:${householdId}`,
-      `transaction-detail:${householdId}:${type}:${id}`,
-    ];
+    const keys = [`balances:${householdId}`, `transaction-list:${householdId}`];
+    if (id) keys.push(`transaction-detail:${householdId}:${type}:${id}`);
     if (type === 'transaction') keys.push(`monthly-report:${householdId}`);
     return refreshNuxtData(keys);
   };

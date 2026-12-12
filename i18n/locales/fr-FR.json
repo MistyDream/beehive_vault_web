@@ -93,11 +93,17 @@
     "steps": {
       "source": "Compte et fichier",
       "configuration": "Configuration",
-      "preview": "Aperçu"
+      "preview": "Aperçu et choix",
+      "confirmation": "Confirmation",
+      "result": "Résultat"
     },
     "fields": {
       "accountId": "Compte actif",
       "file": "Relevé CSV",
+      "fileName": "Nom du fichier",
+      "line": "Sélection",
+      "nature": "Nature",
+      "effect": "Type de mouvement",
       "delimiter": "Séparateur de colonnes",
       "dateFormat": "Format des dates",
       "decimalSeparator": "Séparateur décimal",
@@ -126,7 +132,49 @@
     "sample": "Début du fichier",
     "mapping_help": "Associez trois colonnes distinctes. Les dates doivent comporter les zéros initiaux. Les montants acceptent jusqu’à quatre décimales, sans séparateur de milliers.",
     "preview": "Afficher l’aperçu",
-    "correct": "Modifier la configuration",
+    "select_all": "Sélectionner les lignes valides",
+    "select_none": "Tout désélectionner",
+    "select_line": "Ligne {line} · {label}",
+    "selected_count": "Aucune ligne sélectionnée | 1 ligne sélectionnée | {count} lignes sélectionnées",
+    "excluded_count": "Aucune ligne de côté | 1 ligne laissée de côté | {count} lignes laissées de côté",
+    "imported_count": "Aucune nouvelle ligne | 1 ligne importée | {count} lignes importées",
+    "duplicate_count": "Aucun doublon | 1 doublon | {count} doublons",
+    "bulk": "Classer la sélection",
+    "bulk_help": "Appliquer ces choix remplace ceux de toutes les lignes sélectionnées, y compris les lignes masquées. Vous pouvez ensuite corriger chaque ligne.",
+    "apply": "Appliquer à la sélection",
+    "applied": "Choix appliqués à une ligne | Choix appliqués à {count} lignes",
+    "choose_nature": "Choisissez d’abord la nature.",
+    "effects": {
+      "expense": {
+        "standard": "Paiement",
+        "reversal": "Remboursement reçu"
+      },
+      "income": {
+        "standard": "Revenu reçu",
+        "reversal": "Remboursement versé"
+      }
+    },
+    "meanings": {
+      "expense": {
+        "standard": "Vous payez une dépense.",
+        "reversal": "Vous recevez le remboursement d’une dépense."
+      },
+      "income": {
+        "standard": "Vous recevez un revenu.",
+        "reversal": "Vous rendez un revenu reçu en trop, par exemple un trop-perçu."
+      }
+    },
+    "review": "Vérifier la sélection",
+    "review_help": "Les nouvelles transactions seront importées ensemble, sans catégorie. Les montants affichés sont ceux du fichier.",
+    "duplicate_help": "Sur ce compte, une même ligne du même fichier ne sera pas ajoutée deux fois, même si vous changez le nom ou les choix. Les transactions déjà importées restent inchangées. Un autre export ou des fins de ligne différentes peuvent créer des doublons.",
+    "classification": "Choix pour cet import",
+    "confirm": "Confirmer l’import",
+    "confirming": "Import en cours…",
+    "completed": "Import terminé",
+    "transaction_id": "Identifiant de transaction · {id}",
+    "transactions": "Voir les transactions",
+    "restart": "Importer un autre relevé",
+    "reimport": "Réessayer le même relevé",
     "valid_count": "Aucune ligne valide | 1 ligne valide | {count} lignes valides",
     "rejected_count": "Aucune ligne rejetée | 1 ligne rejetée | {count} lignes rejetées",
     "line": "Ligne {line}",
@@ -134,7 +182,10 @@
     "status": {
       "all": "Toutes les lignes",
       "valid": "Valide",
-      "rejected": "Rejetée"
+      "rejected": "Rejetée",
+      "selected": "Sélectionnées",
+      "imported": "Importée",
+      "duplicate": "Déjà importée · aucun nouvel ajout"
     },
     "empty": "Le relevé contient un en-tête mais aucune donnée. Vérifiez le fichier ou choisissez-en un autre.",
     "all_rejected": "Toutes les lignes sont rejetées. Vérifiez la configuration ou corrigez le fichier.",
@@ -149,7 +200,15 @@
       "payload_too_large": "Le relevé est trop volumineux. Réduisez le fichier avant de réessayer.",
       "preview": "L’analyse a échoué. Réessayez avec les mêmes réglages.",
       "account_not_found": "Ce compte n’est plus disponible. Choisissez un compte actif.",
-      "invalid_value": "Vérifiez le format choisi.",
+      "invalid_value": "Vérifiez la valeur choisie.",
+      "nature": "Choisissez une nature.",
+      "effect": "Choisissez un type de mouvement.",
+      "invalid_selection_size": "Sélectionnez au moins une ligne et au maximum 5 000 lignes valides.",
+      "invalid_file_name": "Saisissez un nom de 1 à 255 caractères sans caractère de contrôle.",
+      "duplicate_csv_selection": "Cette ligne figure plusieurs fois dans la sélection. Vérifiez vos choix.",
+      "csv_line_not_found": "Cette ligne est introuvable. Retirez-la ou vérifiez le fichier.",
+      "rejected_csv_line": "Cette ligne a été refusée. Retirez-la ou vérifiez le fichier.",
+      "uncertain": "Le résultat de l’import est incertain. Réessayez avec le même relevé et la même sélection. Les lignes déjà importées ne seront pas ajoutées deux fois.",
       "empty_column_mapping": "Choisissez une colonne.",
       "duplicate_column_mapping": "Choisissez une colonne différente pour chaque champ.",
       "missing_csv_header": "Aucun en-tête trouvé. Ajoutez les noms de colonnes au début du fichier.",

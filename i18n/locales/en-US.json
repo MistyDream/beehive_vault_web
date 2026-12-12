@@ -93,11 +93,17 @@
     "steps": {
       "source": "Account and file",
       "configuration": "Configuration",
-      "preview": "Preview"
+      "preview": "Preview and choose",
+      "confirmation": "Confirmation",
+      "result": "Result"
     },
     "fields": {
       "accountId": "Active account",
       "file": "CSV statement",
+      "fileName": "File name",
+      "line": "Selection",
+      "nature": "Nature",
+      "effect": "Movement type",
       "delimiter": "Column separator",
       "dateFormat": "Date format",
       "decimalSeparator": "Decimal separator",
@@ -126,7 +132,49 @@
     "sample": "Start of file",
     "mapping_help": "Choose three distinct columns. Dates require leading zeros. Amounts support up to four decimal places and no thousands separators.",
     "preview": "Show preview",
-    "correct": "Edit settings",
+    "select_all": "Select all valid rows",
+    "select_none": "Deselect all",
+    "select_line": "Line {line} · {label}",
+    "selected_count": "No rows selected | 1 row selected | {count} rows selected",
+    "excluded_count": "No rows excluded | 1 row excluded | {count} rows excluded",
+    "imported_count": "No new rows | 1 row imported | {count} rows imported",
+    "duplicate_count": "No duplicates | 1 duplicate | {count} duplicates",
+    "bulk": "Classify selected rows",
+    "bulk_help": "Applying these choices replaces the choices for all selected rows, including hidden rows. You can then edit each row individually.",
+    "apply": "Apply to selection",
+    "applied": "Choices applied to one row | Choices applied to {count} rows",
+    "choose_nature": "Choose a nature first.",
+    "effects": {
+      "expense": {
+        "standard": "Payment",
+        "reversal": "Refund received"
+      },
+      "income": {
+        "standard": "Income received",
+        "reversal": "Refund paid"
+      }
+    },
+    "meanings": {
+      "expense": {
+        "standard": "You pay an expense.",
+        "reversal": "You receive a refund for an expense."
+      },
+      "income": {
+        "standard": "You receive income.",
+        "reversal": "You return excess income, such as an overpayment."
+      }
+    },
+    "review": "Review selection",
+    "review_help": "New transactions will be imported together without categories. The amounts shown come from the file.",
+    "duplicate_help": "The same line in the same file will only be added once to this account, even if you change the name or choices. Existing transactions stay unchanged. A different export or different line endings can create duplicates.",
+    "classification": "Choices for this import",
+    "confirm": "Confirm import",
+    "confirming": "Importing…",
+    "completed": "Import complete",
+    "transaction_id": "Transaction ID · {id}",
+    "transactions": "View transactions",
+    "restart": "Import another statement",
+    "reimport": "Retry the same statement",
     "valid_count": "No valid rows | 1 valid row | {count} valid rows",
     "rejected_count": "No rejected rows | 1 rejected row | {count} rejected rows",
     "line": "Line {line}",
@@ -134,7 +182,10 @@
     "status": {
       "all": "All rows",
       "valid": "Valid",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "selected": "Selected",
+      "imported": "Imported",
+      "duplicate": "Already imported · nothing added"
     },
     "empty": "The statement contains headers but no data. Check the file or choose another one.",
     "all_rejected": "All rows were rejected. Check your settings or correct the file.",
@@ -149,7 +200,15 @@
       "payload_too_large": "The statement is too large. Reduce the file size and try again.",
       "preview": "Could not analyze the statement. Try again with the same settings.",
       "account_not_found": "This account is no longer available. Choose an active account.",
-      "invalid_value": "Check the selected format.",
+      "invalid_value": "Check the selected value.",
+      "nature": "Choose a nature.",
+      "effect": "Choose a movement type.",
+      "invalid_selection_size": "Select at least one valid row and up to 5,000 rows.",
+      "invalid_file_name": "Enter a name with 1 to 255 characters and no control characters.",
+      "duplicate_csv_selection": "This row appears more than once in the selection. Check your choices.",
+      "csv_line_not_found": "This row could not be found. Deselect it or check the file.",
+      "rejected_csv_line": "This row was rejected. Deselect it or check the file.",
+      "uncertain": "The import outcome is uncertain. Retry with the same statement and selection. Previously imported rows will not be added twice.",
       "empty_column_mapping": "Choose a column.",
       "duplicate_column_mapping": "Choose a different column for each field.",
       "missing_csv_header": "No header found. Add column names at the start of the file.",
