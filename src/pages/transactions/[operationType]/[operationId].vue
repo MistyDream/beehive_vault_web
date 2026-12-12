@@ -309,6 +309,7 @@ const router = useRouter();
 const toast = useToast();
 const confirming = ref(false);
 const deleting = ref(false);
+let deleted = false;
 const deleteError = ref('');
 const descriptionId = useId();
 let active = true;
@@ -341,6 +342,8 @@ const {
 } = useLazyAsyncData<Detail>(
   `transaction-detail:${household.id}:${operationType}:${operationId}`,
   async () => {
+    // Only the instance that completed the DELETE can skip the detail request.
+    if (deleted) return { kind: 'missing' };
     try {
       if (operationType === 'transaction') {
         return {
@@ -447,8 +450,9 @@ async function deleteOperation() {
         : t('transactions.delete.error');
     return;
   }
+  deleted = true;
   confirming.value = false;
-  await refreshOperation(operationType, operationId, true);
+  await refreshOperation(operationType, operationId);
   if (!active || activeHousehold.value?.id !== household.id) return;
   toast.success(t(`transactions.delete.${operationType}.success`));
   if (listReturn.canGoBack(household.id)) router.back();

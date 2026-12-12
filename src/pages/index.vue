@@ -88,6 +88,8 @@ const {
     return { summary, accounts, monthlyReport };
   },
 );
+
+useRefreshOnOperationChange(household.id, 'balances', refresh);
 </script>
 
 <style lang="css" scoped>

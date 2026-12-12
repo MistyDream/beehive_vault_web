@@ -1,29 +1,31 @@
 import type { HouseholdId } from '~/types/household';
 import type { Operation } from '~/types/operation';
 
+// Subscribe during setup, before the first response populates Nuxt's payload.
+export function useRefreshOnOperationChange(
+  householdId: HouseholdId,
+  scope: 'balances' | 'monthly-report',
+  refresh: () => Promise<void>,
+) {
+  useRuntimeHook('app:data:refresh', (keys) => {
+    if (keys?.includes(`${scope}:${householdId}`)) return refresh();
+  });
+}
+
 export function useOperationRefresh(householdId: HouseholdId) {
   const listReturn = useTransactionListReturn();
-  const { payload } = useNuxtApp();
 
   return function refreshOperation(
     type: Operation['operationType'],
     id: string,
-    deleted = false,
   ) {
     listReturn.invalidate(householdId);
-    // A write can finish after the user has navigated to another view.
-    const keys = Object.keys(payload.data).filter(
-      (key) =>
-        key.startsWith(`account-detail:${householdId}:`) ||
-        key.startsWith(`accounts:${householdId}:`) ||
-        key.startsWith(`overview:${householdId}:`) ||
-        (type === 'transaction' &&
-          key.startsWith(`monthly-report:${householdId}:`)),
-    );
-    keys.push(`transaction-list:${householdId}`);
-    const detail = `transaction-detail:${householdId}:${type}:${id}`;
-    if (deleted) clearNuxtData(detail);
-    else keys.push(detail);
+    const keys = [
+      `balances:${householdId}`,
+      `transaction-list:${householdId}`,
+      `transaction-detail:${householdId}:${type}:${id}`,
+    ];
+    if (type === 'transaction') keys.push(`monthly-report:${householdId}`);
     return refreshNuxtData(keys);
   };
 }
