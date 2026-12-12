@@ -5,7 +5,8 @@ interface TransactionListVisit {
   id: string;
   householdId: HouseholdId;
   listPath: string;
-  page: OperationPage;
+  page?: OperationPage;
+  pageCount: number;
 }
 
 export function useTransactionListReturn() {
@@ -16,11 +17,11 @@ export function useTransactionListReturn() {
   );
   const history = router.options.history;
 
-  function openDetail(
+  function openFromList(
     event: MouseEvent,
     householdId: HouseholdId,
     listPath: string,
-    detailPath: string,
+    destination: string,
     page: OperationPage,
   ) {
     const { position } = history.state;
@@ -29,9 +30,15 @@ export function useTransactionListReturn() {
     // A new navigation can reuse a position. Mark both entries so only this pair can restore the snapshot.
     const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
     const state = { transactionListVisitId: id };
-    const { path, query, hash } = router.resolve(detailPath);
+    const { path, query, hash } = router.resolve(destination);
     history.replace(history.location, state);
-    visits.value[position] = { id, householdId, listPath, page };
+    visits.value[position] = {
+      id,
+      householdId,
+      listPath,
+      page,
+      pageCount: page.page,
+    };
     event.preventDefault();
     return router.push({ path, query, hash, state });
   }
@@ -45,7 +52,14 @@ export function useTransactionListReturn() {
       saved.listPath === listPath &&
       saved.id === transactionListVisitId
     ) {
-      return saved.page;
+      return saved;
+    }
+  }
+
+  function invalidate(householdId: HouseholdId) {
+    // A write can change filters, sort order and page boundaries on any visit.
+    for (const visit of Object.values(visits.value)) {
+      if (visit?.householdId === householdId) delete visit.page;
     }
   }
 
@@ -64,7 +78,7 @@ export function useTransactionListReturn() {
     }
   }
 
-  return { openDetail, restore, goBack };
+  return { openFromList, restore, goBack, invalidate };
 }
 
 function isPlainNavigationClick(event: MouseEvent) {

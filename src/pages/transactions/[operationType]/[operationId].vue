@@ -47,6 +47,10 @@
     </BHSurface>
 
     <template v-else-if="transaction">
+      <BHButton :to="editTo" variant="secondary" class="justify-self-start">
+        <LucidePencil :size="16" aria-hidden="true" />
+        {{ t('transactions.form.edit') }}
+      </BHButton>
       <BHSurface class="transaction-detail__panel">
         <p>{{ t('transactions.detail.economic_amount') }}</p>
         <BHCurrencyDisplay
@@ -239,6 +243,12 @@ const title = ref<HTMLElement>();
 const informationId = useId();
 const operationType = route.params.operationType;
 const operationId = String(route.params.operationId);
+const editTo = computed(() =>
+  localePath({
+    path: `/transactions/transaction/${encodeURIComponent(operationId)}/edit`,
+    query: transactionFilterQuery(readTransactionFilters(route.query)),
+  }),
+);
 const listTo = computed(() =>
   localePath({
     path: '/transactions',

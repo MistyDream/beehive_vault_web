@@ -70,6 +70,50 @@
     "logo_label": "Beehive Vault logo"
   },
   "transactions": {
+    "form": {
+      "add": "Add a transaction",
+      "edit": "Edit transaction",
+      "back": "Back to transaction",
+      "nature": "Transaction type",
+      "effect": "Movement type",
+      "choose_effect": "Choose a movement type for this transaction.",
+      "expense": {
+        "standard": "Payment",
+        "reversal": "Refund received",
+        "standard_hint": "You are paying an expense.",
+        "reversal_hint": "You are receiving a full or partial refund. This reduces your expenses.",
+        "create": "Create expense"
+      },
+      "income": {
+        "standard": "Income received",
+        "reversal": "Refund paid",
+        "standard_hint": "You are receiving income.",
+        "reversal_hint": "You are returning an overpayment. This reduces your income.",
+        "create": "Create income"
+      },
+      "amount": "Amount ({currency})",
+      "amount_help": "Enter a positive amount, even for a refund.",
+      "category": "Category (optional)",
+      "note": "Note (optional)",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Transaction saved",
+      "imported": "This transaction was imported. You can only change its type, category and note.",
+      "no_accounts": "Add or restore an account to record a transaction.",
+      "load_error": "Unable to load the transaction form.",
+      "error": {
+        "summary": "Correct the following fields.",
+        "nature": "Select income or expense.",
+        "effect": "Choose a movement type.",
+        "accountId": "Select an active household account.",
+        "amount": "Enter a positive amount with up to 16 integer digits and 4 decimal places.",
+        "bookingDate": "Choose a booking date no later than today.",
+        "label": "Enter a label with 1 to 500 characters.",
+        "categoryId": "Select an active category of this type or remove the category.",
+        "note": "Enter a note of up to 2,000 characters.",
+        "save": "Unable to save the transaction. Try again."
+      }
+    },
     "account": "Account",
     "category": "Category",
     "uncategorized": "Uncategorized",

@@ -5,7 +5,7 @@ import {
   mountSuspended,
   registerEndpoint,
 } from '@nuxt/test-utils/runtime';
-import { getQuery, setResponseStatus } from 'h3';
+import { getQuery, readBody, setResponseStatus } from 'h3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
@@ -13,7 +13,11 @@ import App from '~/app.vue';
 import type { Account, AccountCollection } from '~/types/account';
 import type { Category } from '~/types/category';
 import type { OperationPage } from '~/types/operation';
-import type { TransactionOperation } from '~/types/transaction';
+import type {
+  CreateTransactionRequest,
+  TransactionOperation,
+  UpdateTransactionRequest,
+} from '~/types/transaction';
 import type { Transfer, TransferOperation } from '~/types/transfer';
 
 const { global: i18n } = createI18n({
@@ -173,6 +177,20 @@ const accounts: AccountCollection = {
   items: [account, savingsAccount],
   totals: { daily: '0', savings: '0', liabilities: '0' },
 };
+const archivedAccount = {
+  ...account,
+  id: 'archived',
+  name: 'Old account',
+  archivedAt: timestamp,
+};
+const salary: Category = {
+  ...category,
+  id: 'salary',
+  name: 'Salary',
+  kind: 'income',
+};
+const writes: UpdateTransactionRequest[] = [];
+let rejectWrite = false;
 const basePath = `/api/households/${householdId}`;
 let listRequests: ReturnType<typeof getQuery>[] = [];
 let transferRequests = 0;
@@ -194,7 +212,9 @@ registerEndpoint('/api/households', () => [
 ]);
 registerEndpoint('/api/institutions', () => []);
 registerEndpoint(`${basePath}/accounts`, (event) =>
-  getQuery(event).status === 'archived' ? { ...accounts, items: [] } : accounts,
+  getQuery(event).status === 'archived'
+    ? { ...accounts, items: [archivedAccount] }
+    : accounts,
 );
 registerEndpoint(`${basePath}/accounts/${account.id}`, () => account);
 registerEndpoint(
@@ -202,7 +222,7 @@ registerEndpoint(
   () => savingsAccount,
 );
 registerEndpoint(`${basePath}/accounts/${account.id}/balances`, () => []);
-registerEndpoint(`${basePath}/categories`, () => [category]);
+registerEndpoint(`${basePath}/categories`, () => [category, salary]);
 registerEndpoint(`${basePath}/transactions`, async (event) => {
   const query = getQuery(event);
   listRequests.push(query);
@@ -222,7 +242,7 @@ registerEndpoint(`${basePath}/transactions`, async (event) => {
     ? []
     : query.categoryId === category.id
       ? categorizedExpenses
-      : [transaction, transfer, income, olderOperation];
+      : [transactionDetail, transfer, income, olderOperation];
   const limit = 2;
   const response: OperationPage = {
     items: operations.slice((page - 1) * limit, page * limit),
@@ -232,10 +252,60 @@ registerEndpoint(`${basePath}/transactions`, async (event) => {
   };
   return response;
 });
-registerEndpoint(
-  `${basePath}/transactions/${transaction.id}`,
-  () => transactionDetail,
-);
+registerEndpoint(`${basePath}/transactions/${transaction.id}`, {
+  method: 'GET',
+  handler: () => transactionDetail,
+});
+registerEndpoint(`${basePath}/transactions/created`, () => transactionDetail);
+registerEndpoint(`${basePath}/transactions`, {
+  method: 'POST',
+  async handler(event) {
+    const body = await readBody<CreateTransactionRequest>(event);
+    writes.push(body);
+    if (rejectWrite) {
+      setResponseStatus(event, 422);
+      return {
+        type: 'urn:beehive-vault:problem:validation-error',
+        title: 'Request validation failed',
+        code: 'validation_error',
+        status: 422,
+        errors: [
+          {
+            location: 'body',
+            pointer: '#/categoryId',
+            code: 'invalid_category',
+            detail: 'Internal category details',
+          },
+        ],
+      };
+    }
+    const { categoryId, ...fields } = body;
+    transactionDetail = {
+      ...transaction,
+      ...fields,
+      id: 'created',
+      category: categoryId ? { ...category, archived: false } : null,
+      origin: 'manual',
+      economicAmount: body.amount,
+      accountAmount: body.amount,
+    };
+    return transactionDetail;
+  },
+});
+registerEndpoint(`${basePath}/transactions/${transaction.id}`, {
+  method: 'PATCH',
+  async handler(event) {
+    const body = await readBody<UpdateTransactionRequest>(event);
+    writes.push(body);
+    const { categoryId, ...fields } = body;
+    transactionDetail = {
+      ...transactionDetail,
+      ...fields,
+      category: categoryId === null ? null : transactionDetail.category,
+    };
+    return transactionDetail;
+  },
+});
 registerEndpoint(`${basePath}/transfers/${transfer.id}`, () => {
   transferRequests++;
   return transferDetail;
@@ -244,6 +314,8 @@ registerEndpoint(`${basePath}/transfers/${transfer.id}`, () => {
 enableAutoUnmount(afterEach);
 
 beforeEach(() => {
+  writes.length = 0;
+  rejectWrite = false;
   listRequests = [];
   transferRequests = 0;
   listUnavailable = false;
@@ -252,6 +324,287 @@ beforeEach(() => {
   householdCurrency = 'EUR';
   transactionDetail = transaction;
   clearNuxtData();
+});
+
+describe('transaction form', () => {
+  const detailPath = `/transactions/transaction/${transaction.id}`;
+
+  it('creates a refund from a filtered list and reloads all visited pages', async () => {
+    vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
+    try {
+      const route = `/transactions?accountId=${account.id}&nature=expense`;
+      const wrapper = await mountSuspended(App, { route });
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+      );
+      await wrapper.get('.transactions-load-more').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+      );
+      await wrapper.get('a[href^="/transactions/new"]').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.find('.transaction-form').exists()).toBe(true),
+      );
+      const form = wrapper.get('.transaction-form');
+      expect(form.get('[name="accountId"]').element).toHaveProperty(
+        'value',
+        account.id,
+      );
+      expect(form.text()).not.toContain(archivedAccount.name);
+      expect(form.text()).toContain('EUR');
+      expect(form.get('input[type="date"]').element).toHaveProperty(
+        'value',
+        '2026-10-01',
+      );
+      expect(form.get('[value="standard"]').element).toHaveProperty(
+        'checked',
+        true,
+      );
+      await form.get('[name="amount"]').setValue('20,50');
+      await form.get('[name="label"]').setValue('Refund');
+      await form.get('textarea').setValue('Returned');
+      await form.get('[name="categoryId"]').setValue(category.id);
+      await form.get('[value="reversal"]').setValue();
+      expect(form.get('[name="categoryId"]').element).toHaveProperty(
+        'value',
+        category.id,
+      );
+      expect(form.get('[role="status"]').text()).toContain('vos dépenses');
+      await form.trigger('submit');
+      await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Refund'));
+      expect(writes).toEqual([
+        {
+          accountId: account.id,
+          amount: '20.50',
+          bookingDate: '2026-10-01',
+          nature: 'expense',
+          effect: 'reversal',
+          categoryId: category.id,
+          label: 'Refund',
+          note: 'Returned',
+        },
+      ]);
+      expect(wrapper.text()).toContain('+20,50');
+      expect(useRouter().currentRoute.value.path).toBe(
+        '/transactions/transaction/created',
+      );
+      await wrapper.get('.transaction-back').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+      );
+      expect(wrapper.get('.transaction-row').text()).toContain('Refund');
+      expect(useRouter().currentRoute.value.fullPath).toBe(route);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('requires a new effect on nature change and preserves income fields on rejection', async () => {
+    rejectWrite = true;
+    const wrapper = await mountSuspended(App, {
+      attachTo: document.body,
+      route: '/transactions/new?accountId=archived',
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    const accountField = form.get('[name="accountId"]');
+    expect(accountField.element).toHaveProperty('value', '');
+    await accountField.setValue(account.id);
+    const amount = form.get('[name="amount"]');
+    await amount.trigger('focus');
+    await amount.setValue('9007199254740993.2501');
+    await amount.trigger('blur');
+    expect(amount.element).toHaveProperty(
+      'value',
+      '9\u202f007\u202f199\u202f254\u202f740\u202f993,2501',
+    );
+    await form.get('[name="label"]').setValue('Deposit');
+    await form.get('input[type="date"]').setValue('2026-01-02');
+    await form.get('textarea').setValue('January');
+    const categories = form.get('[name="categoryId"]');
+    expect(categories.text()).not.toContain(salary.name);
+    await categories.setValue(category.id);
+    await form.get('[name="nature"][value="income"]').setValue();
+    expect(categories.element).toHaveProperty('value', '');
+    expect(categories.text()).not.toContain(category.name);
+    expect(categories.text()).toContain(salary.name);
+    expect(form.text()).toContain('Remboursement versé');
+    await form.trigger('submit');
+    expect(writes).toEqual([]);
+    const standard = form.get('[value="standard"]');
+    expect(standard.element).toHaveProperty('checked', false);
+    expect(standard.attributes('aria-invalid')).toBe('true');
+    await standard.setValue();
+    await categories.setValue(salary.id);
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(categories.element),
+    );
+    expect(categories.attributes('aria-describedby')).toContain(
+      form.get('[role="alert"]').attributes('id'),
+    );
+    expect(form.text()).not.toContain('Internal category details');
+    expect(categories.element).toHaveProperty('value', salary.id);
+    expect(standard.element).toHaveProperty('checked', true);
+    expect(writes).toEqual([
+      {
+        accountId: account.id,
+        amount: '9007199254740993.2501',
+        bookingDate: '2026-01-02',
+        categoryId: salary.id,
+        effect: 'standard',
+        label: 'Deposit',
+        nature: 'income',
+        note: 'January',
+      },
+    ]);
+    rejectWrite = false;
+    await categories.setValue('');
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Deposit'));
+    expect(writes[1]).toEqual({ ...writes[0], categoryId: null });
+  });
+
+  it('links multiple errors to their fields and cancels without writing', async () => {
+    const wrapper = await mountSuspended(App, {
+      attachTo: document.body,
+      route: '/transactions/new?uncategorized=true',
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    await form.trigger('submit');
+    const summary = form.get('[role="alert"][tabindex="-1"]');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(summary.element),
+    );
+    expect(summary.findAll('a')).toHaveLength(3);
+    await summary.get('a[href="#transaction-label"]').trigger('click');
+    expect(document.activeElement).toBe(form.get('[name="label"]').element);
+    await form.get('button[type="button"]').trigger('click');
+    await vi.waitFor(() =>
+      expect(useRouter().currentRoute.value.fullPath).toBe(
+        '/transactions?uncategorized=true',
+      ),
+    );
+    expect(writes).toEqual([]);
+  });
+
+  it('edits a manual refund and refreshes the detail and filtered list', async () => {
+    transactionDetail = { ...transaction, origin: 'manual' };
+    const route = '/transactions?search=refund';
+    const wrapper = await mountSuspended(App, { route });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-row').exists()).toBe(true),
+    );
+    await wrapper.get('.transaction-row').trigger('click');
+    const edit = `${detailPath}/edit?search=refund`;
+    await vi.waitFor(() =>
+      expect(wrapper.find(`a[href="${edit}"]`).exists()).toBe(true),
+    );
+    await useRouter().push(edit);
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    expect(form.get('[value="reversal"]').element).toHaveProperty(
+      'checked',
+      true,
+    );
+    const amount = form.get('[name="amount"]');
+    for (const invalid of ['-2', '0,0000', '1.23456', '1e5']) {
+      await amount.setValue(invalid);
+      await form.trigger('submit');
+      expect(amount.attributes('aria-invalid')).toBe('true');
+      expect(writes).toHaveLength(0);
+    }
+    await amount.setValue('12.3400');
+    await form.get('[name="label"]').setValue('Updated refund');
+    await form.get('textarea').setValue('');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe('Updated refund'),
+    );
+    expect(writes).toEqual([
+      { amount: '12.3400', label: 'Updated refund', note: null },
+    ]);
+    expect(wrapper.text()).toContain('Effet inversé');
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-row').text()).toContain(
+        'Updated refund',
+      ),
+    );
+    expect(useRouter().currentRoute.value.fullPath).toBe(route);
+  });
+
+  it('updates only the note of an imported refund with an archived account', async () => {
+    transactionDetail = {
+      ...transaction,
+      account: { ...accountSummary, id: archivedAccount.id, archived: true },
+    };
+    const wrapper = await mountSuspended(App, { route: `${detailPath}/edit` });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    expect(form.get('[name="accountId"]').element).toHaveProperty(
+      'value',
+      archivedAccount.id,
+    );
+    expect(form.get('[value="reversal"]').element).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(form.get('[name="amount"]').attributes('readonly')).toBeDefined();
+    await form.get('textarea').setValue('Corrected note');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(writes).toEqual([{ note: 'Corrected note' }]),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-detail').text()).toContain(
+        'Corrected note',
+      ),
+    );
+  });
+
+  it('clears an incompatible category and changes the effect when editing', async () => {
+    transactionDetail = {
+      ...transaction,
+      origin: 'manual',
+      category: { ...category, archived: false },
+    };
+    const wrapper = await mountSuspended(App, { route: `${detailPath}/edit` });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    expect(form.get('[name="categoryId"]').element).toHaveProperty(
+      'value',
+      category.id,
+    );
+    await form.get('[value="income"]').setValue();
+    expect(form.get('[value="reversal"]').element).toHaveProperty(
+      'checked',
+      false,
+    );
+    await form.get('[value="standard"]').setValue();
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(writes).toEqual([
+        { categoryId: null, nature: 'income', effect: 'standard' },
+      ]),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-detail__metadata').text()).toContain(
+        'Revenu · Non catégorisé',
+      ),
+    );
+  });
 });
 
 describe('transaction browsing', () => {
@@ -312,6 +665,7 @@ describe('transaction browsing', () => {
       expect(wrapper.text()).toContain(transfer.destination.note),
     );
     expect(transferRequests).toBe(1);
+    expect(wrapper.find('a[href*="/edit"]').exists()).toBe(false);
     const movements = wrapper.findAll('.transaction-movement');
     expect(movements).toHaveLength(2);
     expect(movements[0]?.text()).toContain(transfer.source.account.name);

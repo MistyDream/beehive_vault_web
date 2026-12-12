@@ -1,7 +1,7 @@
 # Transactions
 
 - Statut : conception fonctionnelle validée provisoirement
-- Date : 2026-08-20
+- Dernière mise à jour le 12 décembre 2026
 - Liste, détail, formulaires et suppression : structure validée provisoirement
 
 ## Wireframes de référence
@@ -123,18 +123,33 @@ Le premier contrôle choisit entre dépense, revenu et transfert. La dépense es
 
 ### Revenu ou dépense
 
-Le formulaire contient :
+La [maquette interactive](wireframes/transaction-form.html) présente les parcours de création et de modification sur ordinateur et mobile. [Web #5](https://github.com/MistyDream/beehive_vault_web/issues/5) couvre uniquement les revenus et les dépenses. Les transferts et la suppression relèvent de [Web #6](https://github.com/MistyDream/beehive_vault_web/issues/6).
 
-1. le compte ;
-2. le montant ;
-3. la date, préremplie avec la date actuelle du foyer ;
-4. le libellé ;
-5. la catégorie facultative, filtrée selon la nature ;
-6. la note facultative.
+#### Type de mouvement
 
-La devise du foyer est affichée en lecture seule. Une création ouverte depuis un compte le présélectionne. Le montant nominal est saisi sans demander à l'utilisateur de connaître le signe brut stocké pour la famille du compte.
+Après le choix de la nature, deux boutons radio permettent de préciser le sens du mouvement. Ils reprennent les termes de [l’import CSV](csv-import.md#décisions-de-référence-et-validation).
 
-Le contrat stabilisé transmet un `amount` nominal strictement positif et un `effect` égal à `standard` ou `reversal`. L'API en dérive `economicAmount`, puis `accountAmount` selon la famille actif ou dette du compte. Un remboursement ou une correction utilise `reversal` sans changer artificiellement la nature de l'opération et sans demander au navigateur de reconstruire les signes comptables.
+| Nature  | Type de mouvement   | `effect`   | Effet sur le rapport mensuel |
+| ------- | ------------------- | ---------- | ---------------------------- |
+| Dépense | Paiement            | `standard` | Augmente les dépenses        |
+| Dépense | Remboursement reçu  | `reversal` | Réduit les dépenses          |
+| Revenu  | Revenu reçu         | `standard` | Augmente les revenus         |
+| Revenu  | Remboursement versé | `reversal` | Réduit les revenus           |
+
+Par exemple, pour un achat de 80 € remboursé à hauteur de 20 €, saisir une dépense de 20 € et choisir « Remboursement reçu ». Les dépenses du mois du remboursement diminuent de 20 €. Pour rendre un trop-perçu de salaire, choisir « Revenu » puis « Remboursement versé ».
+
+- À la création, « Dépense » et « Paiement » sont présélectionnés.
+- À la modification, reprendre la nature et l’effet enregistrés, y compris pour un remboursement. Modifier la note seule conserve l’effet.
+- Après un changement de nature, effacer le choix du mouvement, demander une nouvelle sélection avant l’enregistrement et remettre toute catégorie incompatible à « Non catégorisé ». Conserver le compte, le montant, la date, le libellé et la note. Changer uniquement le type de mouvement conserve aussi la catégorie.
+- Afficher les deux choix côte à côte lorsque la largeur le permet et les empiler sur mobile. Le groupe porte le nom « Type de mouvement ». Le clavier permet de passer d’une option à l’autre avec les flèches. Une phrase sous les choix explique l’effet sélectionné et les technologies d’assistance annoncent sa mise à jour.
+
+#### Saisie et enregistrement
+
+Le formulaire propose ensuite le compte, le montant, la date de comptabilisation, le libellé, la catégorie facultative et la note facultative. À la création, seuls les comptes actifs sont proposés. Une création ouverte depuis un compte le présélectionne. Initialiser la date dans le fuseau du foyer et afficher sa devise en lecture seule. Filtrer les catégories selon la nature du mouvement.
+
+Saisir un montant strictement positif, même pour un remboursement. Pour une dépense remboursée de 20,50 €, transmettre `nature: "expense"`, `amount: "20.50"` et `effect: "reversal"`. Préserver jusqu’à quatre décimales sans conversion en nombre flottant. L’API détermine les signes de `economicAmount` et de `accountAmount`, y compris pour un compte de dette.
+
+La création utilise `POST /v1/households/{household_id}/transactions`. La modification utilise `PATCH /v1/households/{household_id}/transactions/{transaction_id}`. En cas de rejet, conserver la saisie et le choix du mouvement, puis associer les erreurs aux champs concernés. Après une réussite, actualiser la liste et le détail et restaurer les filtres au retour à la liste.
 
 ### Transfert
 
@@ -146,7 +161,7 @@ Le formulaire contient :
 
 Les comptes doivent être différents. La création, la modification et la suppression passent toujours par les routes atomiques du transfert.
 
-Un revenu ou une dépense peut changer de nature avant ou pendant sa modification, avec réinitialisation ou validation de la catégorie. Une transaction ordinaire ne peut pas devenir un transfert et inversement.
+En modification, une transaction ordinaire ne peut pas devenir un transfert et inversement.
 
 ## Suppression
 
@@ -202,7 +217,7 @@ Les réponses distinguent :
 - `economicAmount`, effet signé sur le patrimoine ;
 - `accountAmount`, montant signé appliqué au compte.
 
-La création et la modification transmettent seulement le montant nominal et l'effet. L'API dérive les signes propres au type de compte. Un transfert conserve un montant nominal positif et reste économiquement neutre.
+À la création, le montant nominal et l’effet sont obligatoires. En modification, chacun conserve sa valeur si le champ correspondant est omis. L’API dérive les signes propres au type de compte. Un transfert conserve un montant nominal positif et reste économiquement neutre.
 
 Les montants utilisent des chaînes décimales avec au maximum quatre chiffres après le séparateur. Le contrat ne reçoit pas de métadonnée d'icône pendant le MVP : chaque catégorie possède un pictogramme neutre de repli côté client.
 
@@ -210,4 +225,4 @@ Les Problem Details RFC 9457 déjà disponibles relient les erreurs aux formulai
 
 ## Suite
 
-Le contrat API nécessaire à ce parcours est disponible. L'implémentation Web interviendra après la fondation technique et les premiers parcours définis par la feuille de route. Les règles et wireframes restent provisoires jusqu'à leur validation en usage réel.
+Le contrat API nécessaire à ce parcours est disponible. La liste et le détail sont disponibles depuis [Web #4](https://github.com/MistyDream/beehive_vault_web/issues/4). Les règles et wireframes restent provisoires jusqu'à leur validation en usage réel.

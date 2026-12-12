@@ -1,6 +1,12 @@
 <template>
   <div class="transactions-page">
-    <h1 ref="title" tabindex="-1">{{ t('nav.transactions') }}</h1>
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <h1 ref="title" tabindex="-1">{{ t('nav.transactions') }}</h1>
+      <BHButton :to="createTo" @click.capture="openFromList($event, createTo)">
+        <LucidePlus :size="18" aria-hidden="true" />
+        {{ t('transactions.form.add') }}
+      </BHButton>
+    </header>
 
     <BHSurface class="transactions-toolbar">
       <div class="transactions-toolbar__top">
@@ -143,7 +149,7 @@
                   :operation="operation"
                   :currency="household.baseCurrency"
                   :to="detailTo(operation)"
-                  @click.capture="openDetail($event, operation)"
+                  @click.capture="openFromList($event, detailTo(operation))"
                 />
               </li>
             </ul>
@@ -196,6 +202,12 @@ const categoryApi = useCategoryApi();
 const transactionApi = useTransactionApi();
 const listReturn = useTransactionListReturn();
 const filters = computed(() => readTransactionFilters(route.query));
+const createTo = computed(() =>
+  localePath({
+    path: '/transactions/new',
+    query: transactionFilterQuery(filters.value),
+  }),
+);
 const filterKey = computed(() => JSON.stringify(filters.value));
 const search = ref(filters.value.search ?? '');
 const filtersOpen = ref(false);
@@ -320,14 +332,15 @@ watch(
   filterKey,
   (_, previous) => {
     search.value = filters.value.search ?? '';
-    page.value =
+    const visit =
       previous === undefined
         ? listReturn.restore(household.id, route.fullPath)
         : undefined;
+    page.value = visit?.page;
     if (page.value) {
       pending.value = false;
     } else {
-      void loadPage();
+      void loadPage(undefined, visit?.pageCount);
     }
   },
   { immediate: true },
@@ -345,13 +358,13 @@ function detailTo(operation: Operation) {
   });
 }
 
-function openDetail(event: MouseEvent, operation: Operation) {
+function openFromList(event: MouseEvent, destination: string) {
   if (page.value) {
-    return listReturn.openDetail(
+    return listReturn.openFromList(
       event,
       household.id,
       route.fullPath,
-      detailTo(operation),
+      destination,
       page.value,
     );
   }
@@ -397,21 +410,23 @@ async function resetFilters() {
   title.value?.focus({ preventScroll: true });
 }
 
-async function loadPage(previous?: OperationPage) {
+async function loadPage(previous?: OperationPage, pageCount = 1) {
   const id = ++requestId;
   pending.value = true;
   errorKey.value = '';
   try {
-    const result = await transactionApi.list(household.id, {
-      ...filters.value,
-      page: previous ? previous.page + 1 : 1,
-      limit: previous?.limit ?? pageSize,
-    });
-    if (id === requestId) {
+    do {
+      const result = await transactionApi.list(household.id, {
+        ...filters.value,
+        page: previous ? previous.page + 1 : 1,
+        limit: previous?.limit ?? pageSize,
+      });
+      if (id !== requestId) return;
       page.value = previous
         ? { ...result, items: [...previous.items, ...result.items] }
         : result;
-    }
+      previous = page.value;
+    } while (previous.page < pageCount && hasMore.value);
   } catch (error) {
     if (id === requestId) {
       errorKey.value =
