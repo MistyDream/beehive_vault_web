@@ -88,7 +88,33 @@
     "all": "View all transactions for the month"
   },
   "transactions": {
+    "delete": {
+      "action": "Delete",
+      "pending": "Deleting…",
+      "irreversible": "This action cannot be undone in Beehive Vault.",
+      "error": "Unable to delete this operation. Try again.",
+      "transaction": {
+        "title": "Delete this transaction?",
+        "effect": "This transaction will be removed from the account balance and the affected reports.",
+        "confirm": "Delete transaction",
+        "success": "Transaction deleted"
+      },
+      "transfer": {
+        "title": "Delete this transfer?",
+        "effect": "Both movements will be deleted together from the affected accounts.",
+        "confirm": "Delete transfer",
+        "success": "Transfer deleted"
+      }
+    },
     "form": {
+      "transfer": {
+        "edit": "Edit transfer",
+        "back": "Back to transfer",
+        "create": "Create transfer",
+        "saved": "Transfer saved",
+        "help": "Enter the nominal transfer amount without a sign.",
+        "distinct": "Choose a destination account different from the source account."
+      },
       "add": "Add a transaction",
       "edit": "Edit transaction",
       "back": "Back to transaction",

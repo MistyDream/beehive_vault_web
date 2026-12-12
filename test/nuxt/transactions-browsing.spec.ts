@@ -18,7 +18,12 @@ import type {
   TransactionOperation,
   UpdateTransactionRequest,
 } from '~/types/transaction';
-import type { Transfer, TransferOperation } from '~/types/transfer';
+import type {
+  CreateTransferRequest,
+  Transfer,
+  TransferOperation,
+  UpdateTransferRequest,
+} from '~/types/transfer';
 
 const { global: i18n } = createI18n({
   legacy: false,
@@ -181,6 +186,7 @@ const archivedAccount = {
   ...account,
   id: 'archived',
   name: 'Old account',
+  kind: 'loan' as const,
   archivedAt: timestamp,
 };
 const salary: Category = {
@@ -190,6 +196,10 @@ const salary: Category = {
   kind: 'income',
 };
 const writes: UpdateTransactionRequest[] = [];
+const transferWrites: UpdateTransferRequest[] = [];
+const deletions: string[] = [];
+let currentTransfer = transferDetail;
+let deletedId = '';
 let rejectWrite = false;
 const basePath = `/api/households/${householdId}`;
 let listRequests: ReturnType<typeof getQuery>[] = [];
@@ -198,6 +208,9 @@ let listUnavailable = false;
 let emptyHousehold = false;
 let listBarrier: Promise<void> | undefined;
 let writeBarrier: Promise<void> | undefined;
+let institutionsBarrier: Promise<void> | undefined;
+let activeAccounts = accounts;
+let accountRequests = 0;
 let householdCurrency = 'EUR';
 let transactionDetail = transaction;
 
@@ -219,13 +232,22 @@ registerEndpoint('/api/households', () => [
     updatedAt: timestamp,
   },
 ]);
-registerEndpoint('/api/institutions', () => []);
-registerEndpoint(`${basePath}/accounts`, (event) =>
-  getQuery(event).status === 'archived'
-    ? { ...accounts, items: [archivedAccount] }
-    : accounts,
-);
+registerEndpoint('/api/institutions', async () => {
+  await institutionsBarrier;
+  return [];
+});
+registerEndpoint(`${basePath}/accounts`, (event) => {
+  if (getQuery(event).status === 'archived') {
+    return { ...accounts, items: [archivedAccount] };
+  }
+  accountRequests++;
+  return activeAccounts;
+});
 registerEndpoint(`${basePath}/accounts/${account.id}`, () => account);
+registerEndpoint(
+  `${basePath}/accounts/${archivedAccount.id}`,
+  () => archivedAccount,
+);
 registerEndpoint(
   `${basePath}/accounts/${savingsAccount.id}`,
   () => savingsAccount,
@@ -251,7 +273,9 @@ registerEndpoint(`${basePath}/transactions`, async (event) => {
     ? []
     : query.categoryId === category.id
       ? categorizedExpenses
-      : [transactionDetail, transfer, income, olderOperation];
+      : [transactionDetail, transfer, income, olderOperation].filter(
+          ({ id }) => id !== deletedId,
+        );
   const limit = 2;
   const response: OperationPage = {
     items: operations.slice((page - 1) * limit, page * limit),
@@ -326,15 +350,92 @@ registerEndpoint(`${basePath}/transactions/${transaction.id}`, {
     return transactionDetail;
   },
 });
-registerEndpoint(`${basePath}/transfers/${transfer.id}`, () => {
-  transferRequests++;
-  return transferDetail;
+registerEndpoint(`${basePath}/transfers/${transfer.id}`, {
+  method: 'GET',
+  handler: (event) => {
+    transferRequests++;
+    if (deletedId === transfer.id) {
+      setResponseStatus(event, 404);
+      return {
+        type: 'urn:beehive-vault:problem:transfer-not-found',
+        title: 'Transfer not found',
+        code: 'transfer_not_found',
+        status: 404,
+      };
+    }
+    return currentTransfer;
+  },
 });
+registerEndpoint(`${basePath}/transfers`, {
+  method: 'POST',
+  async handler(event) {
+    const body = await readBody<CreateTransferRequest>(event);
+    transferWrites.push(body);
+    await writeBarrier;
+    if (rejectWrite) {
+      setResponseStatus(event, 422);
+      return {
+        type: 'urn:beehive-vault:problem:validation-error',
+        title: 'Request validation failed',
+        code: 'validation_error',
+        status: 422,
+        errors: [
+          {
+            location: 'body',
+            pointer: '#/destination/label',
+            code: 'invalid_length',
+            detail: 'Internal transfer details',
+          },
+        ],
+      };
+    }
+    return currentTransfer;
+  },
+});
+registerEndpoint(`${basePath}/transfers/${transfer.id}`, {
+  method: 'PATCH',
+  async handler(event) {
+    const body = await readBody<UpdateTransferRequest>(event);
+    transferWrites.push(body);
+    currentTransfer = {
+      ...transferDetail,
+      source: { ...transferDetail.source, ...body.source },
+      destination: { ...transferDetail.destination, ...body.destination },
+    };
+    return currentTransfer;
+  },
+});
+for (const operation of [transaction, transfer]) {
+  const path = `${basePath}/${operation.operationType}s/${operation.id}`;
+  registerEndpoint(path, {
+    method: 'DELETE',
+    async handler(event) {
+      deletions.push(path);
+      await writeBarrier;
+      if (rejectWrite) {
+        setResponseStatus(event, 500);
+        return {
+          type: 'urn:beehive-vault:problem:internal-error',
+          title: 'Internal deletion details',
+          code: 'internal_error',
+          status: 500,
+        };
+      }
+      deletedId = operation.id;
+      setResponseStatus(event, 204);
+      return null;
+    },
+  });
+}
 
 enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   writes.length = 0;
+  transferWrites.length = 0;
+  deletions.length = 0;
+  deletedId = '';
+  currentTransfer = transferDetail;
   rejectWrite = false;
   listRequests = [];
   transferRequests = 0;
@@ -342,6 +443,9 @@ beforeEach(() => {
   emptyHousehold = false;
   listBarrier = undefined;
   writeBarrier = undefined;
+  institutionsBarrier = undefined;
+  activeAccounts = accounts;
+  accountRequests = 0;
   householdCurrency = 'EUR';
   transactionDetail = transaction;
   clearNuxtData();
@@ -367,6 +471,201 @@ describe('transaction form', () => {
     );
     return wrapper;
   }
+
+  it('validates both accounts and creates one transfer after a field rejection', async () => {
+    const route = `/transactions?accountId=${account.id}&nature=transfer`;
+    const wrapper = await openCreationFromSecondPage(route);
+    const form = wrapper.get('.transaction-form');
+    await form.get('[value="transfer"]').setValue();
+    expect(form.find('[name="effect"]').exists()).toBe(false);
+    expect(form.find('[name="categoryId"]').exists()).toBe(false);
+    expect(form.text()).not.toContain(archivedAccount.name);
+    expect(form.text()).toContain('EUR');
+    const amount = form.get('[name="amount"]');
+    await amount.setValue('0,0000');
+    await form.get('#transaction-source-label').setValue(transfer.source.label);
+    await form.get('#transaction-source-bookingDate').setValue('2026-09-10');
+    await form.get('#transaction-source-note').setValue('September reserve');
+    const destination = form.get('#transaction-destination-accountId');
+    await destination.setValue(account.id);
+    const label = form.get('#transaction-destination-label');
+    await label.setValue('Invalid label');
+    await form
+      .get('#transaction-destination-bookingDate')
+      .setValue('2026-09-11');
+    await form.trigger('submit');
+    expect(amount.attributes('aria-invalid')).toBe('true');
+    await amount.setValue('120,1250');
+    await form.trigger('submit');
+    expect(amount.attributes('aria-invalid')).toBeUndefined();
+    expect(destination.attributes('aria-invalid')).toBe('true');
+    expect(form.text()).toContain('différent');
+    expect(transferWrites).toEqual([]);
+    await destination.setValue(savingsAccount.id);
+    rejectWrite = true;
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(label.attributes('aria-invalid')).toBe('true'),
+    );
+    expect(form.text()).not.toContain('Internal transfer details');
+    expect(label.element).toHaveProperty('value', 'Invalid label');
+    rejectWrite = false;
+    await label.setValue(transfer.destination.label);
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+    expect(writes).toEqual([]);
+    expect(transferWrites).toHaveLength(2);
+    expect(transferWrites[1]).toEqual({
+      amount: '120.1250',
+      source: {
+        accountId: account.id,
+        label: transfer.source.label,
+        bookingDate: '2026-09-10',
+        note: 'September reserve',
+      },
+      destination: {
+        accountId: savingsAccount.id,
+        label: transfer.destination.label,
+        bookingDate: '2026-09-11',
+        note: null,
+      },
+    });
+    expect(useRouter().currentRoute.value.path).toBe(
+      `/transactions/transfer/${transfer.id}`,
+    );
+    const count = listRequests.length;
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests.slice(count)).toMatchObject([
+      { nature: 'transfer', accountId: account.id, page: '1' },
+      { nature: 'transfer', accountId: account.id, page: '2' },
+    ]);
+    expect(useRouter().currentRoute.value.fullPath).toBe(route);
+  });
+
+  it('reloads balances when a transfer completes during the first accounts load', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: `/transactions/new?accountId=${account.id}`,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    await form.get('[value="transfer"]').setValue();
+    await form.get('[name="amount"]').setValue(transfer.amount);
+    await form.get('#transaction-source-label').setValue(transfer.source.label);
+    await form
+      .get('#transaction-destination-accountId')
+      .setValue(savingsAccount.id);
+    await form
+      .get('#transaction-destination-label')
+      .setValue(transfer.destination.label);
+    const releaseTransfer = deferWrite();
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(transferWrites).toHaveLength(1));
+
+    let releaseInstitutions = () => {};
+    institutionsBarrier = new Promise((resolve) => {
+      releaseInstitutions = resolve;
+    });
+    const before = accountRequests;
+    await useRouter().push('/accounts');
+    await vi.waitFor(() => expect(accountRequests).toBe(before + 1));
+    expect(wrapper.find('.accounts-page__loading').exists()).toBe(true);
+    activeAccounts = {
+      items: [
+        { ...account, calculatedBalance: '-120.1250' },
+        { ...savingsAccount, calculatedBalance: '120.1250' },
+      ],
+      totals: { daily: '-120.1250', savings: '120.1250', liabilities: '0' },
+    };
+    releaseTransfer();
+    try {
+      await vi.waitFor(() => expect(accountRequests).toBe(before + 2));
+    } finally {
+      releaseInstitutions();
+    }
+    await vi.waitFor(() =>
+      expect(
+        wrapper.findAll('.account-list__amount').map((row) => row.text()),
+      ).toEqual(['-120,13 €', '120,13 €']),
+    );
+    expect(useRouter().currentRoute.value.path).toBe('/accounts');
+  });
+
+  it('edits both transfer movements together and reloads the detail', async () => {
+    const path = `/transactions/transfer/${transfer.id}`;
+    const route = `${path}?search=reserve`;
+    const wrapper = await mountSuspended(App, { route });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-movement').exists()).toBe(true),
+    );
+    await useRouter().push(wrapper.get('a[href*="/edit"]').attributes('href'));
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    expect(form.find('[value="expense"]').exists()).toBe(false);
+    expect(form.find('[value="income"]').exists()).toBe(false);
+    expect(form.get('#transaction-source-label').element).toHaveProperty(
+      'value',
+      transfer.source.label,
+    );
+    const note = form.get('#transaction-destination-note');
+    expect(note.element).toHaveProperty('value', transfer.destination.note);
+    await note.setValue('');
+    await form.get('#transaction-source-label').setValue('Updated reserve');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-movement').text()).toContain(
+        'Updated reserve',
+      ),
+    );
+    expect(transferWrites).toEqual([
+      { source: { label: 'Updated reserve' }, destination: { note: null } },
+    ]);
+    expect(writes).toEqual([]);
+    expect(wrapper.text()).not.toContain(transfer.destination.note);
+    expect(useRouter().currentRoute.value.fullPath).toBe(route);
+    expect(wrapper.get('.transaction-back').attributes('href')).toBe(
+      '/transactions?search=reserve',
+    );
+  });
+
+  it('keeps API movement signs when a transfer is made from a debt account', async () => {
+    currentTransfer = {
+      ...transferDetail,
+      source: {
+        ...transferDetail.source,
+        accountId: archivedAccount.id,
+        amount: '120.125',
+      },
+    };
+    const path = `/transactions/transfer/${transfer.id}`;
+    const wrapper = await mountSuspended(App, { route: `${path}/edit` });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    expect(form.get('#transaction-source-accountId').element).toHaveProperty(
+      'value',
+      archivedAccount.id,
+    );
+    expect(form.get('#transaction-destination-accountId').text()).not.toContain(
+      archivedAccount.name,
+    );
+    await form.get('button[type="button"]').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+    expect(wrapper.get('.transaction-movement').text()).toContain('+120,125');
+    expect(transferWrites).toEqual([]);
+    expect(useRouter().currentRoute.value.path).toBe(path);
+  });
 
   it('restores both pages on cancel regardless of filter order', async () => {
     const wrapper = await openCreationFromSecondPage(filteredList);
@@ -660,6 +959,7 @@ describe('transaction form', () => {
       expect(wrapper.find('.transaction-form').exists()).toBe(true),
     );
     const form = wrapper.get('.transaction-form');
+    expect(form.find('[value="transfer"]').exists()).toBe(false);
     expect(form.get('[value="reversal"]').element).toHaveProperty(
       'checked',
       true,
@@ -757,6 +1057,142 @@ describe('transaction form', () => {
   });
 });
 
+describe('individual operation deletion', () => {
+  const dialog = () => document.querySelector('[role="alertdialog"]');
+  const confirm = () =>
+    dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  it('shows a missing transfer when its detail reopens before DELETE completes', async () => {
+    const wrapper = await mountSuspended(App, {
+      route: '/transactions?search=reserve',
+      attachTo: document.body,
+    });
+    const path = `/transactions/transfer/${transfer.id}`;
+    const row = `.transaction-row[href^="${path}"]`;
+    const trigger = '.transaction-detail button[aria-haspopup="dialog"]';
+    await vi.waitFor(() => expect(wrapper.find(row).exists()).toBe(true));
+    await wrapper.get(row).trigger('click');
+    await vi.waitFor(() => expect(wrapper.find(trigger).exists()).toBe(true));
+    await wrapper.get(trigger).trigger('click');
+    const release = deferWrite();
+    confirm()?.click();
+    await vi.waitFor(() => expect(deletions).toHaveLength(1));
+
+    useRouter().back();
+    await vi.waitFor(() => expect(wrapper.find(row).exists()).toBe(true));
+    await wrapper.get(row).trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-movement')).toHaveLength(2),
+    );
+    const readsBeforeDeletion = transferRequests;
+    release();
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-detail [role="alert"]').text()).toBe(
+        i18n.t('transactions.detail.not_found'),
+      ),
+    );
+    expect(transferRequests).toBe(readsBeforeDeletion + 1);
+    expect(wrapper.find(trigger).exists()).toBe(false);
+    expect(useRouter().currentRoute.value.fullPath).toBe(
+      `${path}?search=reserve`,
+    );
+    await wrapper.get('.transaction-back').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-row').exists()).toBe(true),
+    );
+    expect(wrapper.find(row).exists()).toBe(false);
+    expect(useRouter().currentRoute.value.fullPath).toBe(
+      '/transactions?search=reserve',
+    );
+  });
+
+  it('returns to the filtered list after deleting income from a direct link', async () => {
+    transactionDetail = { ...income, id: transaction.id, origin: 'manual' };
+    const wrapper = await mountSuspended(App, {
+      route: `/transactions/transaction/${transaction.id}?nature=income`,
+      attachTo: document.body,
+    });
+    const trigger = '.transaction-detail button[aria-haspopup="dialog"]';
+    await vi.waitFor(() => expect(wrapper.find(trigger).exists()).toBe(true));
+    await wrapper.get(trigger).trigger('click');
+    expect(dialog()?.textContent).toContain(income.label);
+    expect(dialog()?.textContent).toContain('rapports');
+    confirm()?.click();
+    await vi.waitFor(() =>
+      expect(useRouter().currentRoute.value.fullPath).toBe(
+        '/transactions?nature=income',
+      ),
+    );
+    expect(deletions).toEqual([`${basePath}/transactions/${transaction.id}`]);
+    expect(listRequests.at(-1)).toMatchObject({ nature: 'income', page: '1' });
+  });
+
+  it.each([transaction, transfer])(
+    'confirms and deletes one $operationType then reloads the filtered list',
+    async (operation) => {
+      const route = `/transactions?accountId=${account.id}`;
+      const wrapper = await mountSuspended(App, {
+        route,
+        attachTo: document.body,
+      });
+      const path = `/${operation.operationType}/${operation.id}`;
+      const row = `.transaction-row[href*="${path}"]`;
+      await vi.waitFor(() => expect(wrapper.find(row).exists()).toBe(true));
+      await wrapper.get('.transactions-load-more').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+      );
+      await wrapper.get(row).trigger('click');
+      const trigger = '.transaction-detail button[aria-haspopup="dialog"]';
+      await vi.waitFor(() => expect(wrapper.find(trigger).exists()).toBe(true));
+      const button = wrapper.get<HTMLButtonElement>(trigger);
+      button.element.focus();
+      await button.trigger('click');
+      expect(dialog()?.textContent).toContain('ne peut pas être annulée');
+      expect(dialog()?.textContent).toContain(account.name);
+      expect(dialog()?.querySelector('time')?.getAttribute('datetime')).toBe(
+        operation.bookingDate,
+      );
+      if (operation.operationType === 'transfer') {
+        expect(dialog()?.textContent).toContain(savingsAccount.name);
+        expect(dialog()?.textContent).toContain('deux mouvements');
+        expect(dialog()?.textContent).toContain('ensemble');
+      } else {
+        expect(dialog()?.textContent).toContain('solde');
+        expect(dialog()?.textContent).toContain('rapports');
+      }
+      dialog()?.querySelector<HTMLButtonElement>('.bh-modal__close')?.click();
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(button.element),
+      );
+      expect(deletions).toEqual([]);
+      await button.trigger('click');
+      rejectWrite = true;
+      confirm()?.click();
+      await vi.waitFor(() =>
+        expect(dialog()?.querySelector('[role="alert"]')).toBeTruthy(),
+      );
+      expect(dialog()?.textContent).not.toContain('Internal deletion details');
+      expect(useRouter().currentRoute.value.path).toBe(`/transactions${path}`);
+      rejectWrite = false;
+      const release = deferWrite();
+      confirm()?.click();
+      await vi.waitFor(() => expect(confirm()?.disabled).toBe(true));
+      release();
+      await vi.waitFor(() =>
+        expect(wrapper.findAll('.transaction-row')).toHaveLength(3),
+      );
+      expect(wrapper.find(row).exists()).toBe(false);
+      expect(useRouter().currentRoute.value.fullPath).toBe(route);
+      const target = `${basePath}/${operation.operationType}s/${operation.id}`;
+      expect(deletions).toEqual([target, target]);
+      if (operation.operationType === 'transfer') {
+        expect(transferRequests).toBe(1);
+      }
+    },
+  );
+});
+
 describe('transaction browsing', () => {
   it('uses the account link, appends the API page in order and restores it after a transfer detail', async () => {
     const wrapper = await mountSuspended(App, {
@@ -815,7 +1251,9 @@ describe('transaction browsing', () => {
       expect(wrapper.text()).toContain(transfer.destination.note),
     );
     expect(transferRequests).toBe(1);
-    expect(wrapper.find('a[href*="/edit"]').exists()).toBe(false);
+    expect(wrapper.get('a[href*="/edit"]').attributes('href')).toBe(
+      `/transactions/transfer/${transfer.id}/edit?accountId=${account.id}`,
+    );
     const movements = wrapper.findAll('.transaction-movement');
     expect(movements).toHaveLength(2);
     expect(movements[0]?.text()).toContain(transfer.source.account.name);

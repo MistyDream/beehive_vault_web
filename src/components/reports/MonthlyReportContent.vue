@@ -138,6 +138,8 @@ const key = `monthly-report:${props.householdId}:${props.month}`;
 const load = () => api.getMonthlyFlowReport(props.householdId, props.month);
 const { data: report, status, error, refresh } = useLazyAsyncData(key, load);
 
+useRefreshOnOperationChange(props.householdId, 'monthly-report', refresh);
+
 const layout = computed(() =>
   report.value ? getMonthlyFlowLayout(report.value) : null,
 );

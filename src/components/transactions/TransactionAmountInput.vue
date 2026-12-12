@@ -6,7 +6,13 @@
     autocomplete="off"
     :model-value="display"
     :label="t('transactions.form.amount', { currency })"
-    :help="t('transactions.form.amount_help')"
+    :help="
+      t(
+        transfer
+          ? 'transactions.form.transfer.help'
+          : 'transactions.form.amount_help',
+      )
+    "
     :error="error"
     :readonly="readonly"
     required
@@ -19,7 +25,12 @@
 <script setup lang="ts">
 import type { CurrencyCode } from '~/types/household';
 
-defineProps<{ currency: CurrencyCode; error: string; readonly: boolean }>();
+defineProps<{
+  currency: CurrencyCode;
+  error: string;
+  readonly: boolean;
+  transfer?: boolean;
+}>();
 const amount = defineModel<string>({ required: true });
 const editing = ref(false);
 const { locale, t } = useI18n();

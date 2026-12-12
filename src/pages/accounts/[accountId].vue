@@ -199,6 +199,8 @@ const {
   },
 );
 
+useRefreshOnOperationChange(household.id, 'balances', refresh);
+
 const accountsTo = computed(() =>
   localePath(
     accountData.value?.account.archivedAt ? '/accounts/archived' : '/accounts',

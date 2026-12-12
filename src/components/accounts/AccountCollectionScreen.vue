@@ -131,6 +131,8 @@ const {
   },
 );
 
+useRefreshOnOperationChange(household.id, 'balances', refresh);
+
 const accountTo = (accountId: AccountId) =>
   localePath(`/accounts/${accountId}`);
 

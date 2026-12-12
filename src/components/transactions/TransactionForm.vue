@@ -14,6 +14,12 @@
         :href="`#transaction-${field}`"
         @click.prevent="focusField(field)"
       >
+        <span v-if="field.startsWith('source-')">
+          {{ t('transactions.detail.source') }} ·
+        </span>
+        <span v-if="field.startsWith('destination-')">
+          {{ t('transactions.detail.destination') }} ·
+        </span>
         {{ errors[field] }}
       </a>
     </div>
@@ -21,9 +27,9 @@
       {{ t('transactions.form.imported') }}
     </p>
     <fieldset :disabled="saving" class="grid min-w-0 gap-5">
-      <fieldset class="min-w-0">
+      <fieldset v-if="!transfer" class="min-w-0">
         <legend>{{ t('transactions.form.nature') }}</legend>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
           <label v-for="kind in natures" :key="kind">
             <input
               :id="kind === 'expense' ? 'transaction-nature' : undefined"
@@ -42,7 +48,55 @@
           {{ errors.nature }}
         </p>
       </fieldset>
-      <fieldset class="min-w-0" aria-describedby="effect-hint">
+      <template v-if="nature === 'transfer'">
+        <TransactionAmountInput
+          v-model="amount"
+          :currency="household.baseCurrency"
+          :readonly="false"
+          :error="errors.amount"
+          transfer
+        />
+        <div class="transaction-form__fields">
+          <fieldset
+            v-for="role in roles"
+            :key="role"
+            class="grid min-w-0 gap-4"
+          >
+            <legend>{{ t(`transactions.detail.${role}`) }}</legend>
+            <BHSelect
+              :id="`transaction-${role}-accountId`"
+              v-model="movements[role].accountId"
+              :name="`${role}.accountId`"
+              :label="t('transactions.account')"
+              :options="movementAccounts(role)"
+              :placeholder="t('common.select_placeholder')"
+              :error="errors[`${role}-accountId`]"
+              required
+            />
+            <BHDateInput
+              :id="`transaction-${role}-bookingDate`"
+              v-model="movements[role].bookingDate"
+              :label="t('transactions.detail.date')"
+              :error="errors[`${role}-bookingDate`]"
+            />
+            <BHTextInput
+              :id="`transaction-${role}-label`"
+              v-model="movements[role].label"
+              :name="`${role}.label`"
+              :label="t('transactions.detail.label')"
+              :error="errors[`${role}-label`]"
+              required
+            />
+            <BHTextarea
+              :id="`transaction-${role}-note`"
+              v-model="movements[role].note"
+              :label="t('transactions.form.note')"
+              :error="errors[`${role}-note`]"
+            />
+          </fieldset>
+        </div>
+      </template>
+      <fieldset v-else class="min-w-0" aria-describedby="effect-hint">
         <legend>{{ t('transactions.form.effect') }}</legend>
         <div class="grid gap-2 sm:grid-cols-2">
           <label v-for="choice in effects" :key="choice">
@@ -76,7 +130,7 @@
           {{ errors.effect }}
         </p>
       </fieldset>
-      <div class="transaction-form__fields">
+      <div v-if="nature !== 'transfer'" class="transaction-form__fields">
         <BHSelect
           id="transaction-accountId"
           v-model="accountId"
@@ -112,6 +166,7 @@
         />
       </div>
       <BHSelect
+        v-if="nature !== 'transfer'"
         id="transaction-categoryId"
         v-model="categoryId"
         name="categoryId"
@@ -121,6 +176,7 @@
         :error="errors.categoryId"
       />
       <BHTextarea
+        v-if="nature !== 'transfer'"
         id="transaction-note"
         v-model="note"
         :label="t('transactions.form.note')"
@@ -143,34 +199,46 @@ import type { Account, AccountId } from '~/types/account';
 import { ApiError } from '~/types/api';
 import type { Category } from '~/types/category';
 import type { Household } from '~/types/household';
+import type { Operation } from '~/types/operation';
 import type {
   CreateTransactionRequest,
-  RegularTransactionNature,
   TransactionEffect,
+  TransactionNature,
   TransactionOperation,
   UpdateTransactionRequest,
 } from '~/types/transaction';
+import type {
+  CreateTransferRequest,
+  Transfer,
+  TransferMovementRequest,
+} from '~/types/transfer';
+import { transferChanges } from '~/utils/transfer-changes';
 
 const props = defineProps<{
   household: Household;
   accounts: Account[];
   categories: Category[];
   transaction?: TransactionOperation;
+  transfer?: Transfer;
   initialAccountId?: AccountId;
 }>();
 const emit = defineEmits<{
-  saved: [transaction: TransactionOperation];
+  saved: [type: Operation['operationType'], id: string];
   cancel: [];
 }>();
 const saving = defineModel<boolean>('saving', { required: true });
 const { t } = useI18n();
 const api = useTransactionApi();
-const listReturn = useTransactionListReturn();
+const refreshOperation = useOperationRefresh(props.household.id);
 const original = props.transaction;
+const transfer = props.transfer;
 const imported = original?.origin === 'import';
-const natures: RegularTransactionNature[] = ['expense', 'income'];
+const natures: TransactionNature[] = ['expense', 'income'];
+if (!original) natures.push('transfer');
 const effects: TransactionEffect[] = ['standard', 'reversal'];
-const nature = ref<RegularTransactionNature>(original?.nature ?? 'expense');
+const nature = ref<TransactionNature>(
+  transfer ? 'transfer' : (original?.nature ?? 'expense'),
+);
 const firstEffect = computed<TransactionEffect>(() => {
   if (!imported) return 'standard';
   if (nature.value === original.nature) return original.effect;
@@ -181,17 +249,38 @@ const effect = ref<TransactionEffect | undefined>(
   original?.effect ?? 'standard',
 );
 const accountId = ref(
-  original?.account.id ??
+  transfer?.source.accountId ??
+    original?.account.id ??
     props.accounts.find(({ id }) => id === props.initialAccountId)?.id ??
     '',
 );
-const amount = ref(original?.amount ?? '');
+const amount = ref(transfer?.amount ?? original?.amount ?? '');
+const today = getDateInTimeZone(props.household.timezone);
 const bookingDate = ref(
-  original?.bookingDate ?? getDateInTimeZone(props.household.timezone),
+  transfer?.source.bookingDate ?? original?.bookingDate ?? today,
 );
-const label = ref(original?.label ?? '');
+const label = ref(transfer?.source.label ?? original?.label ?? '');
 const categoryId = ref(original?.category?.id ?? '');
-const note = ref(original?.note ?? '');
+const note = ref(transfer?.source.note ?? original?.note ?? '');
+const roles = ['source', 'destination'] as const;
+type Role = (typeof roles)[number];
+const movements = reactive({
+  source: { accountId, bookingDate, label, note },
+  destination: {
+    accountId: transfer?.destination.accountId ?? '',
+    bookingDate: transfer?.destination.bookingDate ?? today,
+    label: transfer?.destination.label ?? '',
+    note: transfer?.destination.note ?? '',
+  },
+});
+
+function movementAccounts(role: Role) {
+  return props.accounts
+    .filter(
+      ({ id, archivedAt }) => !archivedAt || id === transfer?.[role].accountId,
+    )
+    .map(({ id, name }) => ({ value: id, label: name }));
+}
 
 const accountOptions = computed(() => {
   const options = props.accounts.map(({ id, name }) => ({
@@ -217,7 +306,7 @@ const categoryOptions = computed(() => {
 
 const submitLabel = computed(() => {
   if (saving.value) return t('transactions.form.saving');
-  return original
+  return original || transfer
     ? t('transactions.form.save')
     : t(`transactions.form.${nature.value}.create`);
 });
@@ -225,9 +314,8 @@ const submitLabel = computed(() => {
 function changeNature() {
   effect.value = undefined;
   categoryId.value = '';
-  errors.nature = '';
-  errors.effect = '';
-  errors.categoryId = '';
+  clearFieldErrors();
+  failure.value = '';
 }
 
 const form = ref<HTMLFormElement | null>(null);
@@ -242,11 +330,19 @@ const errors = reactive({
   label: '',
   categoryId: '',
   note: '',
+  'source-accountId': '',
+  'source-bookingDate': '',
+  'source-label': '',
+  'source-note': '',
+  'destination-accountId': '',
+  'destination-bookingDate': '',
+  'destination-label': '',
+  'destination-note': '',
 });
 type Field = keyof typeof errors;
 const fields = Object.keys(errors) as Field[];
 const invalidFields = computed(() => fields.filter((field) => errors[field]));
-const codes: Record<Field, string[]> = {
+const codes: Record<string, string[]> = {
   nature: ['transfer_endpoint_required'],
   effect: [],
   accountId: ['invalid_account'],
@@ -259,12 +355,15 @@ const codes: Record<Field, string[]> = {
 const { applyApiFieldErrors, clearFieldErrors, focusFirstInvalidField } =
   useApiFormErrors(
     errors,
-    fields.map((field) => ({
-      field,
-      pointer: `#/${field}`,
-      codes: ['invalid_value', 'missing_field', ...codes[field]],
-      translationKey: `transactions.form.error.${field}`,
-    })),
+    fields.map((field) => {
+      const name = field.split('-').at(-1)!;
+      return {
+        field,
+        pointer: `#/${field.replace('-', '/')}`,
+        codes: ['invalid_value', 'missing_field', ...codes[name]!],
+        translationKey: `transactions.form.error.${name}`,
+      };
+    }),
     form,
   );
 
@@ -303,6 +402,29 @@ function changes(
   return patch;
 }
 
+function readMovement(role: Role): TransferMovementRequest {
+  const movement = movements[role];
+  const prefix = nature.value === 'transfer' ? (`${role}-` as const) : '';
+  if (!movement.accountId) {
+    errors[`${prefix}accountId`] = t('transactions.form.error.accountId');
+  }
+  if (
+    !movement.bookingDate ||
+    movement.bookingDate > getDateInTimeZone(props.household.timezone)
+  ) {
+    errors[`${prefix}bookingDate`] = t('transactions.form.error.bookingDate');
+  }
+  if (!movement.label.trim()) {
+    errors[`${prefix}label`] = t('transactions.form.error.label');
+  }
+  return {
+    accountId: movement.accountId,
+    bookingDate: movement.bookingDate,
+    label: movement.label.trim(),
+    note: movement.note.trim() || null,
+  };
+}
+
 async function submit() {
   if (saving.value) return;
   clearFieldErrors();
@@ -312,44 +434,63 @@ async function submit() {
   if (!/^(?!0+(?:\.0+)?$)0*\d{1,16}(?:\.\d{1,4})?$/.test(decimal)) {
     errors.amount = t('transactions.form.error.amount');
   }
-  if (!accountId.value) {
-    errors.accountId = t('transactions.form.error.accountId');
+  const source = readMovement('source');
+  const householdId = props.household.id;
+  if (nature.value === 'transfer') {
+    const destination = readMovement('destination');
+    if (source.accountId && source.accountId === destination.accountId) {
+      errors['destination-accountId'] = t(
+        'transactions.form.transfer.distinct',
+      );
+    }
+    if (invalidFields.value.length) return focusErrors();
+    const input: CreateTransferRequest = {
+      amount: decimal,
+      source,
+      destination,
+    };
+    return save('transfer', () =>
+      transfer
+        ? api.updateTransfer(
+            householdId,
+            transfer.id,
+            transferChanges(input, transfer),
+          )
+        : api.createTransfer(householdId, input),
+    );
   }
-  if (
-    !bookingDate.value ||
-    bookingDate.value > getDateInTimeZone(props.household.timezone)
-  ) {
-    errors.bookingDate = t('transactions.form.error.bookingDate');
-  }
-  if (!label.value.trim()) errors.label = t('transactions.form.error.label');
   if (!effect.value) errors.effect = t('transactions.form.error.effect');
   if (!effect.value || invalidFields.value.length) return focusErrors();
 
   const input: CreateTransactionRequest = {
+    ...source,
     nature: nature.value,
     effect: effect.value,
-    accountId: accountId.value,
     amount: decimal,
-    bookingDate: bookingDate.value,
-    label: label.value.trim(),
     categoryId: categoryId.value || null,
-    note: note.value.trim() || null,
   };
+  return save('transaction', () =>
+    original
+      ? api.update(householdId, original.id, changes(input, original))
+      : api.create(householdId, input),
+  );
+}
+
+async function save(
+  type: Operation['operationType'],
+  write: () => Promise<TransactionOperation | Transfer>,
+) {
   saving.value = true;
-  const householdId = props.household.id;
   try {
-    const saved = original
-      ? await api.update(householdId, original.id, changes(input, original))
-      : await api.create(householdId, input);
-    listReturn.invalidate(householdId);
-    // The user may already have returned to the detail or list during the write.
-    await refreshNuxtData([
-      `transaction-detail:${householdId}:transaction:${saved.id}`,
-      `transaction-list:${householdId}`,
-    ]);
-    emit('saved', saved);
+    const saved = await write();
+    await refreshOperation(type, saved.id);
+    emit('saved', type, saved.id);
   } catch (cause) {
-    if (cause instanceof ApiError && cause.code === 'transaction_not_found') {
+    if (
+      cause instanceof ApiError &&
+      (cause.code === 'transaction_not_found' ||
+        cause.code === 'transfer_not_found')
+    ) {
       failure.value = t('transactions.detail.not_found');
     } else if (!applyApiFieldErrors(cause)) {
       failure.value = t('transactions.form.error.save');
