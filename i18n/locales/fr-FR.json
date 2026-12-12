@@ -88,7 +88,33 @@
     "all": "Voir toutes les transactions du mois"
   },
   "transactions": {
+    "delete": {
+      "action": "Supprimer",
+      "pending": "Suppression…",
+      "irreversible": "Cette action ne peut pas être annulée dans Beehive Vault.",
+      "error": "Impossible de supprimer cette opération. Réessayez.",
+      "transaction": {
+        "title": "Supprimer cette transaction ?",
+        "effect": "Cette transaction sera retirée du solde du compte et des rapports concernés.",
+        "confirm": "Supprimer la transaction",
+        "success": "Transaction supprimée"
+      },
+      "transfer": {
+        "title": "Supprimer ce transfert ?",
+        "effect": "Les deux mouvements seront supprimés ensemble des comptes concernés.",
+        "confirm": "Supprimer le transfert",
+        "success": "Transfert supprimé"
+      }
+    },
     "form": {
+      "transfer": {
+        "edit": "Modifier le transfert",
+        "back": "Retour au transfert",
+        "create": "Créer le transfert",
+        "saved": "Transfert enregistré",
+        "help": "Saisissez le montant nominal du transfert, sans signe.",
+        "distinct": "Choisissez un compte de destination différent du compte source."
+      },
       "add": "Ajouter une transaction",
       "edit": "Modifier la transaction",
       "back": "Retour à la transaction",

@@ -46,11 +46,24 @@
       }}</BHButton>
     </BHSurface>
 
-    <template v-else-if="transaction">
+    <div v-else-if="transaction || transfer" class="flex flex-wrap gap-3">
       <BHButton :to="editTo" variant="secondary" class="justify-self-start">
         <LucidePencil :size="16" aria-hidden="true" />
-        {{ t('transactions.form.edit') }}
+        {{
+          t(
+            transfer
+              ? 'transactions.form.transfer.edit'
+              : 'transactions.form.edit',
+          )
+        }}
       </BHButton>
+      <BHButton variant="danger" aria-haspopup="dialog" @click="openDeletion">
+        <LucideTrash2 :size="16" aria-hidden="true" />
+        {{ t('transactions.delete.action') }}
+      </BHButton>
+    </div>
+
+    <template v-if="transaction && status === 'success'">
       <BHSurface class="transaction-detail__panel">
         <p>{{ t('transactions.detail.economic_amount') }}</p>
         <BHCurrencyDisplay
@@ -131,7 +144,7 @@
       </BHSurface>
     </template>
 
-    <template v-else-if="transfer">
+    <template v-else-if="transfer && status === 'success'">
       <BHSurface class="transaction-detail__panel">
         <p>{{ t('transactions.detail.nominal_amount') }}</p>
         <BHCurrencyDisplay
@@ -190,6 +203,58 @@
         </div>
       </section>
     </template>
+    <BHModal
+      :model-value="confirming"
+      :title="t(`transactions.delete.${operationType}.title`)"
+      :described-by="descriptionId"
+      :close-on-escape="!deleting"
+      :close-on-overlay-click="!deleting"
+      role="alertdialog"
+      large-close-target
+      @update:model-value="closeDeletion"
+    >
+      <form class="grid gap-4" @submit.prevent="deleteOperation">
+        <div :id="descriptionId" class="grid gap-3 break-words">
+          <p>
+            {{ t(`transactions.delete.${operationType}.effect`) }}
+          </p>
+          <div v-if="subject" class="grid min-w-0 gap-1">
+            <p class="font-medium">{{ subject.label }}</p>
+            <p class="text-sm text-theme-text-secondary">
+              <time :datetime="subject.date">
+                {{ formatCalendarDate(subject.date) }}
+              </time>
+              <span v-if="transaction"> · {{ transaction.account.name }}</span>
+            </p>
+            <BHCurrencyDisplay
+              :amount="subject.amount"
+              :currency="household.baseCurrency"
+              minimum-fraction-digits="currency"
+              :maximum-fraction-digits="4"
+              :show-sign="!!transaction"
+            />
+          </div>
+          <p>{{ t('transactions.delete.irreversible') }}</p>
+        </div>
+        <p v-if="deleteError" role="alert">{{ deleteError }}</p>
+        <div class="grid gap-3 sm:flex sm:justify-end">
+          <BHButton
+            variant="secondary"
+            :disabled="deleting"
+            @click="closeDeletion"
+          >
+            {{ t('common.cancel') }}
+          </BHButton>
+          <BHButton type="submit" variant="danger" :loading="deleting">
+            {{
+              deleting
+                ? t('transactions.delete.pending')
+                : t(`transactions.delete.${operationType}.confirm`)
+            }}
+          </BHButton>
+        </div>
+      </form>
+    </BHModal>
   </article>
 </template>
 
@@ -239,13 +304,25 @@ if (!household) {
 const transactionApi = useTransactionApi();
 const accountApi = useAccountApi();
 const listReturn = useTransactionListReturn();
+const refreshOperation = useOperationRefresh(household.id);
+const router = useRouter();
+const toast = useToast();
+const confirming = ref(false);
+const deleting = ref(false);
+const deleteError = ref('');
+const descriptionId = useId();
+let active = true;
+onScopeDispose(() => {
+  active = false;
+});
 const title = ref<HTMLElement>();
 const informationId = useId();
-const operationType = route.params.operationType;
+const operationType =
+  route.params.operationType === 'transfer' ? 'transfer' : 'transaction';
 const operationId = String(route.params.operationId);
 const editTo = computed(() =>
   localePath({
-    path: `/transactions/transaction/${encodeURIComponent(operationId)}/edit`,
+    path: `/transactions/${operationType}/${encodeURIComponent(operationId)}/edit`,
     query: transactionFilterQuery(readTransactionFilters(route.query)),
   }),
 );
@@ -312,6 +389,25 @@ const transaction = computed(() =>
 const transfer = computed(() =>
   detail.value?.kind === 'transfer' ? detail.value : undefined,
 );
+const subject = computed(() => {
+  if (transaction.value) {
+    return {
+      label: transaction.value.label,
+      date: transaction.value.bookingDate,
+      amount: transaction.value.economicAmount,
+    };
+  }
+  if (!transfer.value) return null;
+  const [source, destination] = transfer.value.movements;
+  return {
+    label: t('transactions.transfer_accounts', {
+      source: source.account.name,
+      destination: destination.account.name,
+    }),
+    date: source.movement.bookingDate,
+    amount: transfer.value.amount,
+  };
+});
 
 onMounted(() => title.value?.focus({ preventScroll: true }));
 
@@ -321,6 +417,42 @@ function accountTo(accountId: AccountId) {
 
 function backToList(event: MouseEvent) {
   listReturn.goBack(event, household.id);
+}
+
+function openDeletion(event: MouseEvent) {
+  (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+  deleteError.value = '';
+  confirming.value = true;
+}
+
+function closeDeletion() {
+  if (!deleting.value) confirming.value = false;
+}
+
+async function deleteOperation() {
+  if (deleting.value || !confirming.value) return;
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    if (operationType === 'transfer') {
+      await transactionApi.deleteTransfer(household.id, operationId);
+    } else {
+      await transactionApi.deleteTransaction(household.id, operationId);
+    }
+  } catch (cause) {
+    deleting.value = false;
+    deleteError.value =
+      cause instanceof ApiError && cause.code === `${operationType}_not_found`
+        ? t('transactions.detail.not_found')
+        : t('transactions.delete.error');
+    return;
+  }
+  confirming.value = false;
+  await refreshOperation(operationType, operationId, true);
+  if (!active || activeHousehold.value?.id !== household.id) return;
+  toast.success(t(`transactions.delete.${operationType}.success`));
+  if (listReturn.canGoBack(household.id)) router.back();
+  else await router.replace(listTo.value);
 }
 </script>
 
