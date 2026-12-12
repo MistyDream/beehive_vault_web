@@ -130,35 +130,32 @@ async function report(page, categoryId) {
     '1 transaction',
     '2 transactions',
   ]);
-  await page.expectText(
-    '.report-row[href*="categoryId="] .bh-currency-display',
-    '12.50 €',
-  );
   const income = { nature: 'income' };
   const expense = { nature: 'expense' };
   const sources = [
-    ['.report-metric[href*="nature=income"]', income, ['Payroll']],
-    ['.report-metric[href*="nature=expense"]', expense, ['Market', 'Rent']],
+    [['Income', null, '300.00 €'], income, ['Payroll']],
+    [['Expenses', null, '52.75 €'], expense, ['Market', 'Rent']],
     [
-      '.report-row[href*="categoryId="]',
+      ['Expenses', 'Demo groceries', '12.50 €'],
       { ...expense, categoryId },
       ['Market'],
     ],
     [
-      '.report-row[href*="nature=expense"][href*="uncategorized=true"]',
+      ['Expenses', 'Uncategorized', '40.25 €'],
       { ...expense, uncategorized: 'true' },
       ['Rent'],
     ],
     [
-      '.report-row[href*="nature=income"][href*="uncategorized=true"]',
+      ['Income', 'Uncategorized', '300.00 €'],
       { ...income, uncategorized: 'true' },
       ['Payroll'],
     ],
-    ['.report-all', {}, ['Market', 'Reserve', 'Rent', 'Payroll']],
+    [null, {}, ['Market', 'Reserve', 'Rent', 'Payroll']],
   ];
-  for (const [index, [selector, filters, labels]] of sources.entries()) {
+  for (const [index, [link, filters, labels]] of sources.entries()) {
     if (index) await page.open('/monthly-report/2025-08');
-    await page.activate(selector);
+    if (link) await page.activateReportLink(...link);
+    else await page.activate('.report-all');
     const rows = await page.waitFor('.transaction-row strong');
     checkSources(new URL(await page.url()), rows, filters, labels);
   }

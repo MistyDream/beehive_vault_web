@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
@@ -135,6 +136,29 @@ async function startPostgres(directory, defer) {
   return url;
 }
 
+export function webEnvironment(origin, apiBase, inherited = process.env) {
+  return {
+    ...inherited,
+    NITRO_HOST: host,
+    NITRO_PORT: new URL(origin).port,
+    // Nitro checks its own prefix before the Nuxt fallback.
+    NITRO_API_BASE: apiBase,
+    NUXT_API_BASE: apiBase,
+  };
+}
+
+export async function readApiResponse(response, path) {
+  const status = path + ' HTTP ' + response.status;
+  if (response.status >= 500 || response.status === 0) throw new Error(status);
+  assert.equal(response.status, 200, status);
+  const body = await response.text();
+  try {
+    return JSON.parse(body);
+  } catch {
+    assert.fail('Invalid JSON from ' + path);
+  }
+}
+
 export async function services(directory, defer, signal) {
   signal.throwIfAborted();
   const databaseUrl = await startPostgres(directory, defer);
@@ -153,21 +177,15 @@ export async function services(directory, defer, signal) {
       },
     },
   );
-  await ready(api, 'http://' + address + '/readyz', signal);
+  const apiBase = 'http://' + address;
+  await ready(api, apiBase + '/readyz', signal);
 
   const origin = 'http://' + (await availableAddress());
   const web = await launch(
     defer,
     process.execPath,
     ['.output/server/index.mjs'],
-    {
-      env: {
-        ...process.env,
-        NITRO_HOST: host,
-        NITRO_PORT: new URL(origin).port,
-        NUXT_API_BASE: 'http://' + address,
-      },
-    },
+    { env: webEnvironment(origin, apiBase) },
   );
   await ready(web, origin + '/en', signal);
 
@@ -175,12 +193,12 @@ export async function services(directory, defer, signal) {
     const response = await fetch(origin + '/api' + path, {
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
-    return response.json();
+    return readApiResponse(response, path);
   }
 
   const households = await get('/households');
-  if (!Array.isArray(households) || households.length) {
+  assert.ok(Array.isArray(households), 'Expected an array at /households');
+  if (households.length) {
     throw new Error('Expected an empty household list before starting');
   }
   return { origin, get };

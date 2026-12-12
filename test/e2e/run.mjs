@@ -1,7 +1,7 @@
-import { AssertionError } from 'node:assert';
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { browser } from './browser.mjs';
+import { failureDiagnostic } from './checks.mjs';
 import { isolatedRun, services } from './environment.mjs';
 import { journey } from './journey.mjs';
 
@@ -36,9 +36,9 @@ for (const viewport of [
     stop.signal.throwIfAborted();
     console.log('PASS ' + size);
   } catch (error) {
-    const functional = error instanceof AssertionError;
-    process.exitCode = functional ? 1 : 2;
-    console.error(functional ? 'FUNCTIONAL' : 'ENVIRONMENT', size, error);
+    const { label, exitCode } = failureDiagnostic(error);
+    process.exitCode = exitCode;
+    console.error(label, size, error);
     break;
   }
 }

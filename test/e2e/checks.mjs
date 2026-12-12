@@ -1,4 +1,23 @@
-import assert from 'node:assert/strict';
+import assert, { AssertionError } from 'node:assert/strict';
+
+export function failureDiagnostic(error) {
+  return error instanceof AssertionError
+    ? { label: 'FUNCTIONAL', exitCode: 1 }
+    : { label: 'ENVIRONMENT', exitCode: 2 };
+}
+
+function checkObject(value, field) {
+  assert.ok(
+    value !== null && typeof value === 'object' && !Array.isArray(value),
+    `Expected an object at ${field}`,
+  );
+}
+
+function checkList(value, field, length) {
+  assert.ok(Array.isArray(value), `Expected an array at ${field}`);
+  assert.equal(value.length, length, field);
+  value.forEach((item, index) => checkObject(item, `${field}[${index}]`));
+}
 
 export function checkAmount(actual, expected) {
   function decimal(value) {
@@ -24,13 +43,17 @@ export function checkSources(url, rows, filters, expected) {
 
 export async function checkPersisted(get, categoryId) {
   const households = await get('/households');
-  assert.equal(households.length, 1);
-  assert.equal(households[0].name, 'Demo household');
-  assert.equal(households[0].baseCurrency, 'EUR');
-  assert.equal(households[0].timezone, 'Europe/Paris');
-  const base = '/households/' + households[0].id;
-  const { items: accounts } = await get(base + '/accounts');
-  assert.equal(accounts?.length, 2);
+  checkList(households, 'households', 1);
+  const [household] = households;
+  assert.ok(typeof household.id === 'string' && household.id.length > 0);
+  assert.equal(household.name, 'Demo household');
+  assert.equal(household.baseCurrency, 'EUR');
+  assert.equal(household.timezone, 'Europe/Paris');
+  const base = '/households/' + household.id;
+  const collection = await get(base + '/accounts');
+  checkObject(collection, 'accounts');
+  const accounts = collection.items;
+  checkList(accounts, 'accounts.items', 2);
   for (const [name, initial, current] of [
     ['Checking', '500', '622.25'],
     ['Savings', '100', '225'],
@@ -41,22 +64,26 @@ export async function checkPersisted(get, categoryId) {
     checkAmount(account.latestBalance, initial);
     checkAmount(account.calculatedBalance, current);
   }
-  const { total, items } = await get(base + '/transactions');
-  assert.equal(total, 4);
-  assert.equal(items?.length, 4);
-  const [market, transfer, rent, payroll] = items;
+  const transactions = await get(base + '/transactions');
+  checkObject(transactions, 'transactions');
+  assert.equal(transactions.total, 4);
+  checkList(transactions.items, 'transactions.items', 4);
+  const [market, transfer, rent, payroll] = transactions.items;
   assert.equal(market.label, 'Market');
   assert.equal(market.bookingDate, '2025-08-05');
   assert.equal(market.account?.name, 'Checking');
   assert.equal(market.origin, 'import');
-  assert.equal(market.category?.id, categoryId);
+  checkObject(market.category, 'market.category');
+  assert.equal(market.category.id, categoryId);
   assert.equal(market.category.name, 'Demo groceries');
   checkAmount(market.economicAmount, '-12.50');
   assert.equal(transfer.operationType, 'transfer');
-  assert.equal(transfer.source?.label, 'Reserve');
-  assert.equal(transfer.destination?.label, 'Deposit');
-  assert.equal(transfer.source?.account?.name, 'Checking');
-  assert.equal(transfer.destination?.account?.name, 'Savings');
+  checkObject(transfer.source, 'transfer.source');
+  checkObject(transfer.destination, 'transfer.destination');
+  assert.equal(transfer.source.label, 'Reserve');
+  assert.equal(transfer.destination.label, 'Deposit');
+  assert.equal(transfer.source.account?.name, 'Checking');
+  assert.equal(transfer.destination.account?.name, 'Savings');
   checkAmount(transfer.source.accountAmount, '-125');
   checkAmount(transfer.destination.accountAmount, '125');
   assert.equal(rent.label, 'Rent');
@@ -66,11 +93,18 @@ export async function checkPersisted(get, categoryId) {
   checkAmount(payroll.economicAmount, '300');
 
   const summary = await get(base + '/summary');
+  checkObject(summary, 'summary');
   checkAmount(summary.assets, '847.25');
   checkAmount(summary.liabilities, '0');
   checkAmount(summary.netWorth, '847.25');
-  const report = await get(base + '/monthly-flows/2025-08');
-  checkAmount(report.income?.total, '300');
-  checkAmount(report.expenses?.total, '52.75');
+  checkMonthlyReport(await get(base + '/monthly-flows/2025-08'));
+}
+
+export function checkMonthlyReport(report) {
+  checkObject(report, 'monthly-flows/2025-08');
+  checkObject(report.income, 'report.income');
+  checkObject(report.expenses, 'report.expenses');
+  checkAmount(report.income.total, '300');
+  checkAmount(report.expenses.total, '52.75');
   checkAmount(report.netFlow, '247.25');
 }

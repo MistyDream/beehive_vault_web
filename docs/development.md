@@ -104,7 +104,7 @@ corepack yarn test:mvp
 
 Pour chaque format, le lanceur crée un dossier privé `vault-…` dans `TMPDIR`. Le profil Chrome réside dans `chrome`. Dans `pg`, `initdb` crée un cluster vierge avec le rôle local `vault_mvp`. Le serveur lancé par `pg_ctl` écoute uniquement sur un socket Unix privé dans ce même sous-dossier. L’URL PostgreSQL transmise à l’API cible la base `postgres` avec le répertoire du socket comme paramètre `host`. L’API applique ses migrations au démarrage.
 
-L’API et Nuxt écoutent sur deux ports libres de `127.0.0.1`. Le lanceur vérifie que `/api/households` renvoie une liste vide avant toute saisie. Les écritures passent par les formulaires. Des lectures indépendantes via le proxy Nuxt contrôlent ensuite les données enregistrées.
+L’API et Nuxt écoutent sur deux ports libres de `127.0.0.1`. Le lanceur impose l’adresse de cette API dans `NITRO_API_BASE` et `NUXT_API_BASE` pour le processus Nuxt, même si ces variables sont déjà définies. Il vérifie que `/api/households` renvoie une liste vide avant toute saisie. Les écritures passent par les formulaires. Des lectures indépendantes via le proxy Nuxt contrôlent ensuite les données enregistrées.
 
 ### Résultats attendus
 
@@ -119,8 +119,8 @@ Le foyer `Demo household` utilise l’euro et le fuseau `Europe/Paris`. Les rapp
 ### Diagnostic et nettoyage
 
 - **0** — Le lanceur affiche `PASS 1440x900` puis `PASS 390x844` après le nettoyage de chaque format.
-- **1** — `FUNCTIONAL` indique un écart sur le parcours, une valeur ou un lien. Consulter la dernière étape, le format et l’assertion.
-- **2** — `ENVIRONMENT` indique un problème de préparation, de communication ou de nettoyage. Vérifier les exécutables, les droits PostgreSQL et les journaux des serveurs.
+- **1** — `FUNCTIONAL` indique un écart sur le parcours, une valeur ou un lien. Lors des relectures, une réponse HTTP 4xx, un JSON invalide ou une structure inattendue comme un rapport `null` relèvent aussi de ce diagnostic. Consulter la dernière étape, le format et l’assertion.
+- **2** — `ENVIRONMENT` indique un problème de préparation, de communication ou de nettoyage. Une connexion interrompue ou une réponse HTTP 5xx lors d’une relecture relève de ce diagnostic. Vérifier les exécutables, les droits PostgreSQL et les journaux des serveurs.
 
 Le lanceur s’arrête au premier échec. Après chaque parcours, y compris en cas d’erreur, il arrête Chrome, Nuxt, l’API puis PostgreSQL et supprime le dossier temporaire complet. Pour contrôler le nettoyage, vérifier que le chemin annoncé par `Initializing PostgreSQL in` et son dossier parent `vault-…` ont disparu. Une nouvelle exécution repart de zéro.
 

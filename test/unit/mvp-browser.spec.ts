@@ -2,8 +2,20 @@ import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { inspectCsv } from '../../src/utils/csv-structure';
-import { checkAmount, checkSources } from '../e2e/checks.mjs';
-import { isolatedRun, launch, postgresConfig } from '../e2e/environment.mjs';
+import {
+  checkAmount,
+  checkMonthlyReport,
+  checkPersisted,
+  checkSources,
+  failureDiagnostic,
+} from '../e2e/checks.mjs';
+import {
+  isolatedRun,
+  launch,
+  postgresConfig,
+  readApiResponse,
+  webEnvironment,
+} from '../e2e/environment.mjs';
 
 describe('MVP browser scenario', () => {
   it('uses the statement headers exposed by the CSV configuration form', () => {
@@ -23,6 +35,70 @@ describe('MVP browser scenario', () => {
     expect(() => checkAmount(225, '225.00')).toThrow();
   });
 
+  it('accepts a valid report with exact decimal strings', async () => {
+    const response = Response.json({
+      income: { total: '300' },
+      expenses: { total: '52.75' },
+      netFlow: '247.2500',
+    });
+    const report = await readApiResponse(response, '/monthly-flows/2025-08');
+    checkMonthlyReport(report);
+  });
+
+  it.each([
+    ['null report', Response.json(null)],
+    ['malformed JSON', new Response('{')],
+    ['missing report', new Response(null, { status: 404 })],
+    ['missing section', Response.json({ income: { total: '300' } })],
+    [
+      'wrong net flow',
+      Response.json({
+        income: { total: '300' },
+        expenses: { total: '52.75' },
+        netFlow: '247.24',
+      }),
+    ],
+  ])('reports %s as a functional failure', async (_, response) => {
+    const check = async () => {
+      const report = await readApiResponse(response, '/monthly-flows/2025-08');
+      checkMonthlyReport(report);
+    };
+    await expect(check().catch(failureDiagnostic)).resolves.toEqual({
+      label: 'FUNCTIONAL',
+      exitCode: 1,
+    });
+  });
+
+  it.each([
+    ['null collection', null],
+    ['null household', [null]],
+    ['non-array collection', { length: 1 }],
+  ])('rejects a %s before reading household fields', async (_, value) => {
+    await expect(checkPersisted(async () => value, 'food')).rejects.toThrow(
+      'households',
+    );
+  });
+
+  it('reports an unavailable service as an environment failure', async () => {
+    const response = new Response(null, { status: 503 });
+    await expect(
+      readApiResponse(response, '/households').catch(failureDiagnostic),
+    ).resolves.toEqual({ label: 'ENVIRONMENT', exitCode: 2 });
+  });
+
+  it('keeps an interrupted response distinct from malformed JSON', async () => {
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new TypeError('Connection closed'));
+        },
+      }),
+    );
+    await expect(
+      readApiResponse(response, '/households').catch(failureDiagnostic),
+    ).resolves.toEqual({ label: 'ENVIRONMENT', exitCode: 2 });
+  });
+
   it('checks both the destination filters and the exact source rows', () => {
     const url = new URL(
       'http://localhost/en/transactions?dateFrom=2025-08-01&dateTo=2025-08-31&nature=expense&categoryId=food',
@@ -34,6 +110,16 @@ describe('MVP browser scenario', () => {
     ).toThrow();
     url.searchParams.delete('categoryId');
     expect(() => checkSources(url, ['Market'], filters, ['Market'])).toThrow();
+  });
+
+  it('overrides both inherited proxy targets with the isolated API', () => {
+    const apiBase = 'http://127.0.0.1:51890';
+    const env = webEnvironment('http://127.0.0.1:51891', apiBase, {
+      NITRO_API_BASE: 'https://other.example',
+      NUXT_API_BASE: 'https://another.example',
+    });
+    expect(env.NITRO_API_BASE).toBe(apiBase);
+    expect(env.NUXT_API_BASE).toBe(apiBase);
   });
 
   it('uses a private Unix socket and removes each successful run', async () => {

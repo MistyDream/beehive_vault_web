@@ -45,6 +45,31 @@ function protocol(child, signal) {
   };
 }
 
+// Runs in the page. A link's destination is checked only after pressing Enter.
+export function focusReportLink(section, category) {
+  let link;
+  if (category) {
+    const groups = document.querySelectorAll('.report-content section');
+    const group = [...groups].find(
+      (item) => item.querySelector('h2')?.textContent.trim() === section,
+    );
+    if (!group) return false;
+    link = [...group.querySelectorAll('a.report-row')].find((row) => {
+      const label = row.querySelector('strong').cloneNode(true);
+      label.querySelector('.sr-only')?.remove();
+      return label.textContent.trim() === category;
+    });
+  } else {
+    link = [...document.querySelectorAll('a.report-metric')].find(
+      (item) => item.querySelector('span')?.textContent.trim() === section,
+    );
+  }
+  if (!link) return false;
+  link.scrollIntoView({ block: 'center' });
+  link.focus();
+  return document.activeElement === link;
+}
+
 export async function browser(profile, defer, origin, viewport, signal) {
   const chrome =
     process.env.CHROME_BIN ??
@@ -149,6 +174,13 @@ export async function browser(profile, defer, origin, viewport, signal) {
   const nav = viewport.mobile ? '.bh-mobile-navigation' : '.bh-desktop-sidebar';
   return {
     activate,
+    async activateReportLink(section, category, amount) {
+      await waitFor('.report-content');
+      const focused = await evaluate(focusReportLink, section, category);
+      assert.ok(focused, 'Cannot focus ' + [section, category].join(' '));
+      await waitFor('.report-content a:focus .bh-currency-display', [amount]);
+      await key('Enter', 'Enter', 13, '\r');
+    },
     navigate: (path) => activate(`${nav} a[href="/en${path}"]`),
     waitFor,
     tab: () => key('Tab', 'Tab', 9),
