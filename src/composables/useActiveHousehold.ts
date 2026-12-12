@@ -11,6 +11,10 @@ import { resolveActiveHousehold } from '~/utils/resolve-active-household';
 
 const STATE_KEY = 'active-household';
 
+export function useHouseholdSwitchLock() {
+  return useState(`${STATE_KEY}:switch-locked`, () => false);
+}
+
 export function useActiveHousehold() {
   const householdApi = useHouseholdApi();
   const status = useState<ActiveHouseholdStatus>(

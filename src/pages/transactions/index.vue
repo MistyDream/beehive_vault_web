@@ -2,10 +2,18 @@
   <div class="transactions-page">
     <header class="flex flex-wrap items-center justify-between gap-3">
       <h1 ref="title" tabindex="-1">{{ t('nav.transactions') }}</h1>
-      <BHButton :to="createTo" @click.capture="openFromList($event, createTo)">
-        <LucidePlus :size="18" aria-hidden="true" />
-        {{ t('transactions.form.add') }}
-      </BHButton>
+      <div class="flex flex-wrap gap-3">
+        <BHButton :to="localePath('/transactions/import')" variant="secondary">
+          {{ t('csv.title') }}
+        </BHButton>
+        <BHButton
+          :to="createTo"
+          @click.capture="openFromList($event, createTo)"
+        >
+          <LucidePlus :size="18" aria-hidden="true" />
+          {{ t('transactions.form.add') }}
+        </BHButton>
+      </div>
     </header>
 
     <BHSurface class="transactions-toolbar">

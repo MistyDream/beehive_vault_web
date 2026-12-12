@@ -139,6 +139,19 @@
         <p v-else class="account-detail__empty">
           {{ t('accounts.detail.no_transactions') }}
         </p>
+        <div v-if="!account.archivedAt" class="px-5 pb-4 sm:px-6">
+          <BHButton
+            variant="secondary"
+            :to="
+              localePath({
+                path: '/transactions/import',
+                query: { accountId: account.id },
+              })
+            "
+          >
+            {{ t('csv.title') }}
+          </BHButton>
+        </div>
       </BHSurface>
 
       <BHSurface
@@ -249,6 +262,7 @@ const emit = defineEmits<{
   restore: [];
 }>();
 const { locale, t } = useI18n();
+const localePath = useLocalePath();
 const titleElement = ref<HTMLHeadingElement | null>(null);
 const transactionsTitleId = useId();
 const balancesTitleId = useId();
