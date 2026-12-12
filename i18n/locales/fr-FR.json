@@ -172,7 +172,7 @@
       "error": "Impossible de supprimer cette opération. Réessayez.",
       "transaction": {
         "title": "Supprimer cette transaction ?",
-        "effect": "Cette transaction sera retirée du solde du compte et des rapports concernés.",
+        "effect": "Cette transaction sera retirée des rapports concernés. Le solde actuel ne peut changer que si la transaction est postérieure à la date du dernier rapprochement.",
         "confirm": "Supprimer la transaction",
         "success": "Transaction supprimée"
       },
