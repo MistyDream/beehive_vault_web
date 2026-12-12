@@ -1,0 +1,3 @@
+<template>
+  <TransactionFormScreen />
+</template>

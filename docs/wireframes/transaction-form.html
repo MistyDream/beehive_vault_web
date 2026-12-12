@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Transaction Form</title>
+<title>Formulaire de transaction</title>
 <style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
 </head>
 <body>
-<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="Transaction Form" srcdoc="&lt;!doctype html&gt;
-&lt;html lang=&quot;en&quot;&gt;
+<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="Formulaire de transaction" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fr&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
 &lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
-&lt;title&gt;Transaction Form&lt;/title&gt;
+&lt;title&gt;Formulaire de transaction&lt;/title&gt;
 &lt;style&gt;:root {
   color-scheme: light dark;
   background-color: var(
@@ -951,7 +951,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
 
     #beehive-transaction-form .form-control-group button {
-      min-height: 36px;
+      min-height: 44px;
       padding: 7px 12px;
       border: 0;
       border-radius: 7px;
@@ -1143,6 +1143,46 @@ html&gt;body{padding:0}&lt;/style&gt;
     #beehive-transaction-form .form-field label { display: block; margin-bottom: 7px; font-weight: 500; }
     #beehive-transaction-form .form-field small { display: block; margin-top: 6px; color: var(--form-muted); }
 
+    #beehive-transaction-form .form-effect {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    #beehive-transaction-form .form-effect legend { padding: 0; margin-bottom: 7px; font-weight: 500; }
+    #beehive-transaction-form .form-effect-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 8px;
+    }
+    #beehive-transaction-form .form-effect label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--form-border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #beehive-transaction-form .form-effect input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--form-petrol);
+    }
+    #beehive-transaction-form .form-effect label:has(:checked) {
+      border-color: var(--form-petrol);
+      background: color-mix(in srgb, var(--form-petrol) 9%, var(--form-surface));
+    }
+    #beehive-transaction-form .form-effect label:has(:focus-visible) {
+      outline: 2px solid var(--form-petrol);
+      outline-offset: 2px;
+    }
+    #beehive-transaction-form .form-kind-selector button:disabled { opacity: .55; cursor: default; }
+
     #beehive-transaction-form .form-input,
     #beehive-transaction-form .form-select,
     #beehive-transaction-form .form-textarea {
@@ -1289,7 +1329,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;div class=&quot;form-wrap&quot;&gt;
           &lt;header class=&quot;form-heading&quot;&gt;&lt;h1 data-form-title&gt;Ajouter une transaction&lt;/h1&gt;&lt;p data-form-subtitle&gt;Enregistrez un mouvement dans Maison Madelaine.&lt;/p&gt;&lt;/header&gt;
 
-          &lt;div class=&quot;form-kind-selector&quot; aria-label=&quot;Type de transaction&quot;&gt;
+          &lt;div class=&quot;form-kind-selector&quot; role=&quot;group&quot; aria-label=&quot;Nature de la transaction&quot;&gt;
             &lt;button type=&quot;button&quot; data-form-kind=&quot;expense&quot; aria-pressed=&quot;true&quot;&gt;&lt;i data-lucide=&quot;arrow-down-left&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Dépense&lt;/button&gt;
             &lt;button type=&quot;button&quot; data-form-kind=&quot;income&quot; aria-pressed=&quot;false&quot;&gt;&lt;i data-lucide=&quot;arrow-up-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Revenu&lt;/button&gt;
             &lt;button type=&quot;button&quot; data-form-kind=&quot;transfer&quot; aria-pressed=&quot;false&quot;&gt;&lt;i data-lucide=&quot;repeat-2&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;Transfert&lt;/button&gt;
@@ -1300,12 +1340,20 @@ html&gt;body{padding:0}&lt;/style&gt;
               &lt;section class=&quot;form-section&quot;&gt;
                 &lt;h2 data-ordinary-heading&gt;Informations de la dépense&lt;/h2&gt;
                 &lt;div class=&quot;form-fields&quot;&gt;
+                  &lt;fieldset class=&quot;form-field is-wide form-effect&quot; aria-describedby=&quot;effect-hint&quot;&gt;
+                    &lt;legend&gt;Type de mouvement&lt;/legend&gt;
+                    &lt;div class=&quot;form-effect-options&quot;&gt;
+                      &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;effect&quot; value=&quot;standard&quot; checked required /&gt;&lt;span data-standard&gt;Paiement&lt;/span&gt;&lt;/label&gt;
+                      &lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;effect&quot; value=&quot;reversal&quot; required /&gt;&lt;span data-reversal&gt;Remboursement reçu&lt;/span&gt;&lt;/label&gt;
+                    &lt;/div&gt;
+                    &lt;small id=&quot;effect-hint&quot; role=&quot;status&quot;&gt;Vous réglez une dépense.&lt;/small&gt;
+                  &lt;/fieldset&gt;
                   &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-account&quot;&gt;Compte&lt;/label&gt;&lt;select id=&quot;transaction-account&quot; class=&quot;form-select&quot;&gt;&lt;option selected&gt;Compte courant&lt;/option&gt;&lt;option&gt;Espèces&lt;/option&gt;&lt;option&gt;Livret A&lt;/option&gt;&lt;option&gt;Carte principale&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
-                  &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-amount&quot;&gt;Montant&lt;/label&gt;&lt;div class=&quot;form-money-field&quot;&gt;&lt;input id=&quot;transaction-amount&quot; class=&quot;form-input&quot; type=&quot;text&quot; inputmode=&quot;decimal&quot; value=&quot;82,40&quot; data-ordinary-amount /&gt;&lt;span class=&quot;form-currency&quot;&gt;EUR&lt;/span&gt;&lt;/div&gt;&lt;small&gt;Le type détermine l’effet sur le compte.&lt;/small&gt;&lt;/div&gt;
+                  &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-amount&quot;&gt;Montant&lt;/label&gt;&lt;div class=&quot;form-money-field&quot;&gt;&lt;input id=&quot;transaction-amount&quot; class=&quot;form-input&quot; type=&quot;text&quot; inputmode=&quot;decimal&quot; value=&quot;82,40&quot; aria-describedby=&quot;amount-hint&quot; /&gt;&lt;span class=&quot;form-currency&quot;&gt;EUR&lt;/span&gt;&lt;/div&gt;&lt;small id=&quot;amount-hint&quot;&gt;Saisissez un montant positif, même pour un remboursement.&lt;/small&gt;&lt;/div&gt;
                   &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-date&quot;&gt;Date&lt;/label&gt;&lt;input id=&quot;transaction-date&quot; class=&quot;form-input&quot; type=&quot;date&quot; value=&quot;2026-08-20&quot; /&gt;&lt;/div&gt;
-                  &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-label&quot;&gt;Libellé&lt;/label&gt;&lt;input id=&quot;transaction-label&quot; class=&quot;form-input&quot; type=&quot;text&quot; value=&quot;Marché des Halles&quot; data-ordinary-label /&gt;&lt;/div&gt;
+                  &lt;div class=&quot;form-field&quot;&gt;&lt;label for=&quot;transaction-label&quot;&gt;Libellé&lt;/label&gt;&lt;input id=&quot;transaction-label&quot; class=&quot;form-input&quot; type=&quot;text&quot; value=&quot;Marché des Halles&quot; /&gt;&lt;/div&gt;
                   &lt;div class=&quot;form-field is-wide&quot;&gt;&lt;label for=&quot;transaction-category&quot;&gt;Catégorie &lt;span aria-hidden=&quot;true&quot;&gt;·&lt;/span&gt; facultative&lt;/label&gt;&lt;select id=&quot;transaction-category&quot; class=&quot;form-select&quot; data-category-select&gt;&lt;option value=&quot;none&quot;&gt;Non catégorisé&lt;/option&gt;&lt;option value=&quot;food&quot; selected&gt;Alimentation&lt;/option&gt;&lt;option value=&quot;housing&quot;&gt;Logement&lt;/option&gt;&lt;option value=&quot;transport&quot;&gt;Transport&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
-                  &lt;div class=&quot;form-field is-wide&quot;&gt;&lt;label for=&quot;transaction-note&quot;&gt;Note &lt;span aria-hidden=&quot;true&quot;&gt;·&lt;/span&gt; facultative&lt;/label&gt;&lt;textarea id=&quot;transaction-note&quot; class=&quot;form-textarea&quot; data-ordinary-note&gt;Courses de la semaine&lt;/textarea&gt;&lt;/div&gt;
+                  &lt;div class=&quot;form-field is-wide&quot;&gt;&lt;label for=&quot;transaction-note&quot;&gt;Note &lt;span aria-hidden=&quot;true&quot;&gt;·&lt;/span&gt; facultative&lt;/label&gt;&lt;textarea id=&quot;transaction-note&quot; class=&quot;form-textarea&quot;&gt;Courses de la semaine&lt;/textarea&gt;&lt;/div&gt;
                 &lt;/div&gt;
               &lt;/section&gt;
             &lt;/div&gt;
@@ -1341,6 +1389,31 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       const setText = (selector, value) =&gt; root.querySelectorAll(selector).forEach((element) =&gt; { element.textContent = value; });
 
+      const effectGroup = root.querySelector(&#x27;.form-effect&#x27;);
+      const effects = [...effectGroup.querySelectorAll(&#x27;input&#x27;)];
+      const categories = root.querySelector(&#x27;[data-category-select]&#x27;);
+      const expenseOptions = [...categories.options];
+      const incomeOptions = [
+        new Option(&#x27;Non catégorisé&#x27;, &#x27;none&#x27;),
+        new Option(&#x27;Salaire&#x27;, &#x27;salary&#x27;),
+        new Option(&#x27;Revenus financiers&#x27;, &#x27;financial&#x27;),
+        new Option(&#x27;Autres revenus&#x27;, &#x27;other&#x27;),
+      ];
+      const refreshEffect = () =&gt; {
+        const income = windowElement.dataset.kind === &#x27;income&#x27;;
+        setText(&#x27;[data-standard]&#x27;, income ? &#x27;Revenu reçu&#x27; : &#x27;Paiement&#x27;);
+        setText(&#x27;[data-reversal]&#x27;, income ? &#x27;Remboursement versé&#x27; : &#x27;Remboursement reçu&#x27;);
+        const selected = effects.find((input) =&gt; input.checked);
+        let hint = &#x27;Choisissez le type de mouvement pour cette nouvelle nature.&#x27;;
+        if (selected?.value === &#x27;standard&#x27;) {
+          hint = income ? &#x27;Vous percevez un revenu.&#x27; : &#x27;Vous réglez une dépense.&#x27;;
+        } else if (selected?.value === &#x27;reversal&#x27;) {
+          hint = income ? &#x27;Vous rendez un trop-perçu. Ce montant réduit vos revenus.&#x27; : &#x27;Vous récupérez tout ou partie d’un paiement. Ce montant réduit vos dépenses.&#x27;;
+        }
+        setText(&#x27;#effect-hint&#x27;, hint);
+      };
+      effectGroup.addEventListener(&#x27;change&#x27;, refreshEffect);
+
       const refreshCopy = () =&gt; {
         const isEdit = windowElement.dataset.mode === &#x27;edit&#x27;;
         const kind = windowElement.dataset.kind;
@@ -1349,26 +1422,22 @@ html&gt;body{padding:0}&lt;/style&gt;
         setText(&#x27;[data-form-title]&#x27;, isEdit ? `Modifier ${article} ${kindLabel}` : &#x27;Ajouter une transaction&#x27;);
         setText(&#x27;[data-form-subtitle]&#x27;, isEdit ? &#x27;Mettez à jour les informations enregistrées.&#x27; : &#x27;Enregistrez un mouvement dans Maison Madelaine.&#x27;);
         setText(&#x27;[data-mobile-title]&#x27;, isEdit ? &#x27;Modification&#x27; : &#x27;Nouvelle transaction&#x27;);
-        setText(&#x27;[data-back-label]&#x27;, isEdit ? `Retour au ${kindLabel}` : &#x27;Retour aux transactions&#x27;);
+        setText(&#x27;[data-back-label]&#x27;, isEdit ? `Retour ${kind === &#x27;expense&#x27; ? &#x27;à la&#x27; : &#x27;au&#x27;} ${kindLabel}` : &#x27;Retour aux transactions&#x27;);
         setText(&#x27;[data-ordinary-heading]&#x27;, kind === &#x27;income&#x27; ? &#x27;Informations du revenu&#x27; : &#x27;Informations de la dépense&#x27;);
         setText(&#x27;[data-submit-label]&#x27;, isEdit ? &#x27;Enregistrer les modifications&#x27; : `Créer ${kind === &#x27;income&#x27; ? &#x27;le revenu&#x27; : kind === &#x27;transfer&#x27; ? &#x27;le transfert&#x27; : &#x27;la dépense&#x27;}`);
 
-        root.querySelectorAll(&#x27;[data-category-select]&#x27;).forEach((select) =&gt; {
-          const currentValue = kind === &#x27;income&#x27; ? &#x27;salary&#x27; : &#x27;food&#x27;;
-          select.innerHTML = kind === &#x27;income&#x27;
-            ? &#x27;&lt;option value=&quot;none&quot;&gt;Non catégorisé&lt;/option&gt;&lt;option value=&quot;salary&quot; selected&gt;Salaire&lt;/option&gt;&lt;option value=&quot;financial&quot;&gt;Revenus financiers&lt;/option&gt;&lt;option value=&quot;other&quot;&gt;Autres revenus&lt;/option&gt;&#x27;
-            : &#x27;&lt;option value=&quot;none&quot;&gt;Non catégorisé&lt;/option&gt;&lt;option value=&quot;food&quot; selected&gt;Alimentation&lt;/option&gt;&lt;option value=&quot;housing&quot;&gt;Logement&lt;/option&gt;&lt;option value=&quot;transport&quot;&gt;Transport&lt;/option&gt;&#x27;;
-          select.value = currentValue;
+        effectGroup.disabled = kind === &#x27;transfer&#x27;;
+        kindButtons.forEach((button) =&gt; {
+          button.disabled = isEdit &amp;&amp; ((kind === &#x27;transfer&#x27;) !== (button.dataset.formKind === &#x27;transfer&#x27;));
         });
-        root.querySelectorAll(&#x27;[data-ordinary-amount]&#x27;).forEach((input) =&gt; { input.value = kind === &#x27;income&#x27; ? &#x27;3 180,00&#x27; : &#x27;82,40&#x27;; });
-        root.querySelectorAll(&#x27;[data-ordinary-label]&#x27;).forEach((input) =&gt; { input.value = kind === &#x27;income&#x27; ? &#x27;Virement salaire&#x27; : &#x27;Marché des Halles&#x27;; });
-        root.querySelectorAll(&#x27;[data-ordinary-note]&#x27;).forEach((textarea) =&gt; { textarea.value = kind === &#x27;income&#x27; ? &#x27;Salaire du mois d’août&#x27; : &#x27;Courses de la semaine&#x27;; });
       };
 
       deviceButtons.forEach((button) =&gt; button.addEventListener(&#x27;click&#x27;, () =&gt; {
         deviceButtons.forEach((candidate) =&gt; candidate.setAttribute(&#x27;aria-pressed&#x27;, String(candidate === button)));
         windowElement.dataset.device = button.dataset.formDevice;
       }));
+
+      if (root.clientWidth &lt; 740) deviceButtons.find((button) =&gt; button.dataset.formDevice === &#x27;mobile&#x27;).click();
 
       modeButtons.forEach((button) =&gt; button.addEventListener(&#x27;click&#x27;, () =&gt; {
         modeButtons.forEach((candidate) =&gt; candidate.setAttribute(&#x27;aria-pressed&#x27;, String(candidate === button)));
@@ -1377,8 +1446,16 @@ html&gt;body{padding:0}&lt;/style&gt;
       }));
 
       kindButtons.forEach((button) =&gt; button.addEventListener(&#x27;click&#x27;, () =&gt; {
+        if (button.dataset.formKind === windowElement.dataset.kind) return;
         kindButtons.forEach((candidate) =&gt; candidate.setAttribute(&#x27;aria-pressed&#x27;, String(candidate.dataset.formKind === button.dataset.formKind)));
-        windowElement.dataset.kind = button.dataset.formKind;
+        const kind = button.dataset.formKind;
+        windowElement.dataset.kind = kind;
+        if (kind !== &#x27;transfer&#x27;) {
+          categories.replaceChildren(...(kind === &#x27;income&#x27; ? incomeOptions : expenseOptions));
+          categories.value = &#x27;none&#x27;;
+          effects.forEach((input) =&gt; { input.checked = false; });
+          refreshEffect();
+        }
         refreshCopy();
       }));
 

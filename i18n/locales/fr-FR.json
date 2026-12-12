@@ -70,6 +70,50 @@
     "logo_label": "Logo Beehive Vault"
   },
   "transactions": {
+    "form": {
+      "add": "Ajouter une transaction",
+      "edit": "Modifier la transaction",
+      "back": "Retour à la transaction",
+      "nature": "Nature de la transaction",
+      "effect": "Type de mouvement",
+      "choose_effect": "Choisissez le type de mouvement pour cette nouvelle nature.",
+      "expense": {
+        "standard": "Paiement",
+        "reversal": "Remboursement reçu",
+        "standard_hint": "Vous réglez une dépense.",
+        "reversal_hint": "Vous récupérez tout ou partie d’un paiement. Ce montant réduit vos dépenses.",
+        "create": "Créer la dépense"
+      },
+      "income": {
+        "standard": "Revenu reçu",
+        "reversal": "Remboursement versé",
+        "standard_hint": "Vous percevez un revenu.",
+        "reversal_hint": "Vous rendez un trop-perçu. Ce montant réduit vos revenus.",
+        "create": "Créer le revenu"
+      },
+      "amount": "Montant ({currency})",
+      "amount_help": "Saisissez un montant positif, même pour un remboursement.",
+      "category": "Catégorie facultative",
+      "note": "Note facultative",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement…",
+      "saved": "Transaction enregistrée",
+      "imported": "Cette transaction a été importée. Seuls la nature, la catégorie et la note sont modifiables.",
+      "no_accounts": "Ajoutez ou restaurez un compte pour enregistrer une transaction.",
+      "load_error": "Impossible de charger le formulaire de transaction.",
+      "error": {
+        "summary": "Corrigez les champs suivants.",
+        "nature": "Sélectionnez un revenu ou une dépense.",
+        "effect": "Choisissez le type de mouvement.",
+        "accountId": "Sélectionnez un compte actif du foyer.",
+        "amount": "Saisissez un montant positif avec au maximum 16 chiffres avant la virgule et 4 décimales.",
+        "bookingDate": "Choisissez une date de comptabilisation au plus tard aujourd’hui.",
+        "label": "Saisissez un libellé de 1 à 500 caractères.",
+        "categoryId": "Choisissez une catégorie active de cette nature ou retirez la catégorie.",
+        "note": "Saisissez une note de 2 000 caractères maximum.",
+        "save": "Impossible d’enregistrer la transaction. Réessayez."
+      }
+    },
     "account": "Compte",
     "category": "Catégorie",
     "uncategorized": "Non catégorisé",
