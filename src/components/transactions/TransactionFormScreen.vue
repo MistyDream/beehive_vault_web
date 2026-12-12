@@ -58,6 +58,7 @@ const { t } = useI18n();
 const localePath = useLocalePath();
 const router = useRouter();
 const route = useRoute();
+const listReturn = useTransactionListReturn();
 const toast = useToast();
 const title = ref<HTMLElement>();
 const saving = ref(false);
@@ -109,7 +110,10 @@ function returnTo(id?: TransactionId) {
       : '/transactions',
     query: transactionFilterQuery(filters.value),
   });
-  if (router.options.history.state.back === target) {
+  if (
+    (!id && listReturn.canGoBack(household.id)) ||
+    router.options.history.state.back === target
+  ) {
     router.back();
   } else {
     return router.replace(target);

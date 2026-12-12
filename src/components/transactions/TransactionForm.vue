@@ -52,7 +52,7 @@
               type="radio"
               name="effect"
               :value="choice"
-              :disabled="imported && choice !== transaction?.effect"
+              :disabled="imported && choice !== firstEffect"
               :aria-invalid="!!errors.effect || undefined"
               :aria-describedby="errors.effect ? 'effect-error' : undefined"
               required
@@ -170,8 +170,13 @@ const original = props.transaction;
 const imported = original?.origin === 'import';
 const natures: RegularTransactionNature[] = ['expense', 'income'];
 const effects: TransactionEffect[] = ['standard', 'reversal'];
-const firstEffect = imported ? original.effect : 'standard';
 const nature = ref<RegularTransactionNature>(original?.nature ?? 'expense');
+const firstEffect = computed<TransactionEffect>(() => {
+  if (!imported) return 'standard';
+  if (nature.value === original.nature) return original.effect;
+  // Switching nature swaps the movement labels that preserve bank direction.
+  return original.effect === 'standard' ? 'reversal' : 'standard';
+});
 const effect = ref<TransactionEffect | undefined>(
   original?.effect ?? 'standard',
 );
@@ -337,7 +342,11 @@ async function submit() {
       ? await api.update(householdId, original.id, changes(input, original))
       : await api.create(householdId, input);
     listReturn.invalidate(householdId);
-    clearNuxtData(`transaction-detail:${householdId}:transaction:${saved.id}`);
+    // The user may already have returned to the detail or list during the write.
+    await refreshNuxtData([
+      `transaction-detail:${householdId}:transaction:${saved.id}`,
+      `transaction-list:${householdId}`,
+    ]);
     emit('saved', saved);
   } catch (cause) {
     if (cause instanceof ApiError && cause.code === 'transaction_not_found') {

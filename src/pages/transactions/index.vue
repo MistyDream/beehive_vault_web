@@ -328,6 +328,13 @@ const hasMore = computed(() => {
 
 onMounted(() => title.value?.focus({ preventScroll: true }));
 onScopeDispose(() => requestId++);
+useRuntimeHook('app:data:refresh', (keys) => {
+  if (!keys?.includes(`transaction-list:${household.id}`)) return;
+  const visit = listReturn.restore(household.id, route.fullPath);
+  const pageCount = Math.max(page.value?.page ?? 1, visit?.pageCount ?? 1);
+  page.value = undefined;
+  return loadPage(undefined, pageCount);
+});
 watch(
   filterKey,
   (_, previous) => {

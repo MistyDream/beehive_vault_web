@@ -197,8 +197,17 @@ let transferRequests = 0;
 let listUnavailable = false;
 let emptyHousehold = false;
 let listBarrier: Promise<void> | undefined;
+let writeBarrier: Promise<void> | undefined;
 let householdCurrency = 'EUR';
 let transactionDetail = transaction;
+
+function deferWrite() {
+  let release = () => {};
+  writeBarrier = new Promise((resolve) => {
+    release = resolve;
+  });
+  return release;
+}
 
 registerEndpoint('/api/households', () => [
   {
@@ -262,6 +271,7 @@ registerEndpoint(`${basePath}/transactions`, {
   async handler(event) {
     const body = await readBody<CreateTransactionRequest>(event);
     writes.push(body);
+    await writeBarrier;
     if (rejectWrite) {
       setResponseStatus(event, 422);
       return {
@@ -297,7 +307,17 @@ registerEndpoint(`${basePath}/transactions/${transaction.id}`, {
   async handler(event) {
     const body = await readBody<UpdateTransactionRequest>(event);
     writes.push(body);
+    await writeBarrier;
     const { categoryId, ...fields } = body;
+    if (
+      transactionDetail.origin === 'import' &&
+      fields.nature &&
+      fields.nature !== transactionDetail.nature
+    ) {
+      // The API preserves the bank amount and adjusts the imported movement.
+      fields.effect =
+        transactionDetail.effect === 'reversal' ? 'standard' : 'reversal';
+    }
     transactionDetail = {
       ...transactionDetail,
       ...fields,
@@ -321,30 +341,160 @@ beforeEach(() => {
   listUnavailable = false;
   emptyHousehold = false;
   listBarrier = undefined;
+  writeBarrier = undefined;
   householdCurrency = 'EUR';
   transactionDetail = transaction;
   clearNuxtData();
+  clearNuxtState('transaction-list-visits');
 });
 
 describe('transaction form', () => {
   const detailPath = `/transactions/transaction/${transaction.id}`;
+  const filteredList = `/transactions?nature=expense&accountId=${account.id}`;
+
+  async function openCreationFromSecondPage(route: string) {
+    const wrapper = await mountSuspended(App, { route });
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
+    );
+    await wrapper.get('.transactions-load-more').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    await wrapper.get('a[href^="/transactions/new"]').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    return wrapper;
+  }
+
+  it('restores both pages on cancel regardless of filter order', async () => {
+    const wrapper = await openCreationFromSecondPage(filteredList);
+    const requestCount = listRequests.length;
+    await wrapper
+      .get('.transaction-form button[type="button"]')
+      .trigger('click');
+    await vi.waitFor(() =>
+      expect(useRouter().currentRoute.value.fullPath).toBe(filteredList),
+    );
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    expect(listRequests).toHaveLength(requestCount);
+    expect(writes).toEqual([]);
+  });
+
+  it('reloads both filtered pages when a POST finishes after going back', async () => {
+    const wrapper = await openCreationFromSecondPage(filteredList);
+    const form = wrapper.get('.transaction-form');
+    await form.get('[name="amount"]').setValue('12.34');
+    await form.get('[name="label"]').setValue('Late refund');
+    await form.get('[value="reversal"]').setValue();
+    const release = deferWrite();
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    useRouter().back();
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
+    );
+    const requestCount = listRequests.length;
+    release();
+    await vi.waitFor(() => {
+      expect(wrapper.get('.transaction-row').text()).toContain('Late refund');
+      expect(wrapper.findAll('.transaction-row')).toHaveLength(4);
+    });
+    expect(useRouter().currentRoute.value.fullPath).toBe(filteredList);
+    expect(listRequests.slice(requestCount)).toMatchObject([
+      { accountId: account.id, nature: 'expense', page: '1' },
+      { accountId: account.id, nature: 'expense', page: '2' },
+    ]);
+  });
+
+  it('refreshes an open detail when a PATCH finishes after going back', async () => {
+    transactionDetail = { ...transaction, origin: 'manual' };
+    const wrapper = await mountSuspended(App, { route: detailPath });
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe(transaction.label),
+    );
+    await useRouter().push(`${detailPath}/edit`);
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    await form.get('[name="label"]').setValue('Updated after return');
+    const release = deferWrite();
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    useRouter().back();
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe(transaction.label),
+    );
+    release();
+    await vi.waitFor(() =>
+      expect(wrapper.get('h1').text()).toBe('Updated after return'),
+    );
+    expect(useRouter().currentRoute.value.path).toBe(detailPath);
+  });
+
+  it('only allows received income when reclassifying an imported refund', async () => {
+    transactionDetail = {
+      ...transaction,
+      amount: '12.3456',
+      economicAmount: '12.3456',
+      accountAmount: '12.3456',
+      category: { ...category, archived: false },
+    };
+    const wrapper = await mountSuspended(App, {
+      route: `${detailPath}/edit`,
+      attachTo: document.body,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.find('.transaction-form').exists()).toBe(true),
+    );
+    const form = wrapper.get('.transaction-form');
+    const standard = form.get('[value="standard"]');
+    const reversal = form.get('[value="reversal"]');
+    expect(standard.element).toHaveProperty('disabled', true);
+    await form.get('[value="income"]').setValue();
+    expect(reversal.element).toHaveProperty('disabled', true);
+    expect(standard.element).toHaveProperty('disabled', false);
+    expect(standard.element).toHaveProperty('checked', false);
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(standard.element),
+    );
+    expect(writes).toEqual([]);
+    await standard.setValue();
+    expect(standard.element).toHaveProperty('checked', true);
+    await form.get('[value="expense"]').setValue();
+    expect(standard.element).toHaveProperty('disabled', true);
+    expect(reversal.element).toHaveProperty('disabled', false);
+    expect(reversal.element).toHaveProperty('checked', false);
+    await form.get('[value="income"]').setValue();
+    await standard.setValue();
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('.transaction-detail__metadata').text()).toBe(
+        'Revenu · Non catégorisé',
+      ),
+    );
+    expect(writes).toEqual([{ nature: 'income', categoryId: null }]);
+    expect(useRouter().currentRoute.value.path).toBe(detailPath);
+    expect(wrapper.get('.transaction-detail').text()).toContain(
+      'Effet standard',
+    );
+    expect(
+      wrapper
+        .findAll('.bh-currency-display')
+        .map((amount) => amount.text().split(' ')[0]),
+    ).toEqual(['+12,3456', '12,3456', '+12,3456']);
+  });
 
   it('creates a refund from a filtered list and reloads all visited pages', async () => {
     vi.setSystemTime(new Date('2026-09-30T22:00:00Z'));
     try {
       const route = `/transactions?accountId=${account.id}&nature=expense`;
-      const wrapper = await mountSuspended(App, { route });
-      await vi.waitFor(() =>
-        expect(wrapper.findAll('.transaction-row')).toHaveLength(2),
-      );
-      await wrapper.get('.transactions-load-more').trigger('click');
-      await vi.waitFor(() =>
-        expect(wrapper.findAll('.transaction-row')).toHaveLength(4),
-      );
-      await wrapper.get('a[href^="/transactions/new"]').trigger('click');
-      await vi.waitFor(() =>
-        expect(wrapper.find('.transaction-form').exists()).toBe(true),
-      );
+      const wrapper = await openCreationFromSecondPage(route);
       const form = wrapper.get('.transaction-form');
       expect(form.get('[name="accountId"]').element).toHaveProperty(
         'value',

@@ -63,22 +63,26 @@ export function useTransactionListReturn() {
     }
   }
 
-  function goBack(event: MouseEvent, householdId: HouseholdId) {
+  function canGoBack(householdId: HouseholdId) {
     const { position, back, transactionListVisitId } = history.state;
-    if (!isPlainNavigationClick(event) || typeof position !== 'number') return;
+    if (typeof position !== 'number') return false;
     const saved = visits.value[position - 1];
-    if (
+    return (
       saved?.householdId === householdId &&
       saved.listPath === back &&
       saved.id === transactionListVisitId
-    ) {
+    );
+  }
+
+  function goBack(event: MouseEvent, householdId: HouseholdId) {
+    if (isPlainNavigationClick(event) && canGoBack(householdId)) {
       // Pop the original entry so Nuxt can restore its saved scroll position.
       event.preventDefault();
       router.back();
     }
   }
 
-  return { openFromList, restore, goBack, invalidate };
+  return { openFromList, restore, canGoBack, goBack, invalidate };
 }
 
 function isPlainNavigationClick(event: MouseEvent) {
