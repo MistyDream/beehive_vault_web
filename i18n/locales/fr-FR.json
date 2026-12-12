@@ -87,6 +87,83 @@
     "categorize": "À catégoriser",
     "all": "Voir toutes les transactions du mois"
   },
+  "csv": {
+    "title": "Importer un relevé",
+    "description": "Vérifiez les lignes avant tout import. Cet aperçu ne crée aucune transaction et ne modifie aucun solde. Quitter la page efface le fichier et vos réglages.",
+    "steps": {
+      "source": "Compte et fichier",
+      "configuration": "Configuration",
+      "preview": "Aperçu"
+    },
+    "fields": {
+      "accountId": "Compte actif",
+      "file": "Relevé CSV",
+      "delimiter": "Séparateur de colonnes",
+      "dateFormat": "Format des dates",
+      "decimalSeparator": "Séparateur décimal",
+      "bookingDate": "Date bancaire",
+      "label": "Libellé",
+      "amount": "Montant signé du fichier"
+    },
+    "options": {
+      "semicolon": "Point-virgule",
+      "comma": "Virgule",
+      "tab": "Tabulation",
+      "dot": "Point",
+      "day_month_year": "JJ/MM/AAAA",
+      "year_month_day": "AAAA-MM-JJ",
+      "month_day_year": "MM/JJ/AAAA"
+    },
+    "asset": "Actif",
+    "debt": "Dette",
+    "no_accounts": "Créez ou réactivez un compte pour prévisualiser un relevé.",
+    "file_help": "Fichier UTF-8 avec en-tête, 1 Mio et 5 000 opérations maximum.",
+    "loading": "Chargement des comptes…",
+    "reading": "Lecture du fichier…",
+    "analyzing": "Analyse du fichier…",
+    "configure": "Configurer le relevé",
+    "back": "Compte et fichier",
+    "sample": "Début du fichier",
+    "mapping_help": "Associez trois colonnes distinctes. Les dates doivent comporter les zéros initiaux. Les montants acceptent jusqu’à quatre décimales, sans séparateur de milliers.",
+    "preview": "Afficher l’aperçu",
+    "correct": "Modifier la configuration",
+    "valid_count": "Aucune ligne valide | 1 ligne valide | {count} lignes valides",
+    "rejected_count": "Aucune ligne rejetée | 1 ligne rejetée | {count} lignes rejetées",
+    "line": "Ligne {line}",
+    "filter": "Afficher les lignes",
+    "status": {
+      "all": "Toutes les lignes",
+      "valid": "Valide",
+      "rejected": "Rejetée"
+    },
+    "empty": "Le relevé contient un en-tête mais aucune donnée. Vérifiez le fichier ou choisissez-en un autre.",
+    "all_rejected": "Toutes les lignes sont rejetées. Vérifiez la configuration ou corrigez le fichier.",
+    "no_results": "Aucune ligne ne correspond. Choisissez « Toutes les lignes » pour retirer le filtre.",
+    "errors": {
+      "accounts": "Impossible de charger les comptes actifs.",
+      "file": "Choisissez un relevé CSV.",
+      "empty": "Le fichier est vide. Choisissez un autre relevé.",
+      "encoding": "Impossible de lire ce fichier en UTF-8. Convertissez-le en UTF-8 ou choisissez un autre fichier.",
+      "too_large": "Le fichier dépasse 1 Mio. Divisez le relevé en fichiers plus petits.",
+      "json_size": "Le relevé est trop volumineux pour l’envoi. Réduisez le fichier.",
+      "payload_too_large": "Le relevé est trop volumineux. Réduisez le fichier avant de réessayer.",
+      "preview": "L’analyse a échoué. Réessayez avec les mêmes réglages.",
+      "account_not_found": "Ce compte n’est plus disponible. Choisissez un compte actif.",
+      "invalid_value": "Vérifiez le format choisi.",
+      "empty_column_mapping": "Choisissez une colonne.",
+      "duplicate_column_mapping": "Choisissez une colonne différente pour chaque champ.",
+      "missing_csv_header": "Aucun en-tête trouvé. Ajoutez les noms de colonnes au début du fichier.",
+      "invalid_csv_header": "Des noms de colonnes manquent ou sont identiques. Vérifiez le séparateur et l’en-tête du fichier.",
+      "missing_csv_column": "Une colonne manque. Vérifiez le séparateur et les noms de colonnes.",
+      "invalid_csv_syntax": "La structure du fichier est illisible. Vérifiez les guillemets et le séparateur.",
+      "csv_row_limit": "Réduisez le relevé à 5 000 opérations maximum.",
+      "column_count_mismatch": "Le nombre de champs diffère de celui de l’en-tête.",
+      "invalid_date": "Date impossible ou incompatible avec le format choisi.",
+      "date_in_future": "Date future dans le fuseau horaire du foyer.",
+      "invalid_length": "Le libellé doit contenir entre 1 et 500 caractères.",
+      "invalid_amount": "Montant nul ou invalide. Utilisez au maximum 16 chiffres entiers et 4 décimales."
+    }
+  },
   "transactions": {
     "delete": {
       "action": "Supprimer",

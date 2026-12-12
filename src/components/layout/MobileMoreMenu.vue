@@ -17,6 +17,7 @@
       <BHButton
         variant="ghost"
         class="mobile-more-menu__action"
+        :disabled="switchLocked"
         @click="handleChange"
       >
         <LucideChevronsUpDown :size="20" aria-hidden="true" />
@@ -26,6 +27,7 @@
       <BHButton
         variant="ghost"
         class="mobile-more-menu__action"
+        :disabled="switchLocked"
         @click="handleCreate"
       >
         <LucidePlus :size="20" aria-hidden="true" />
@@ -91,6 +93,7 @@ defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
+const switchLocked = useHouseholdSwitchLock();
 
 const close = () => emit('update:modelValue', false);
 

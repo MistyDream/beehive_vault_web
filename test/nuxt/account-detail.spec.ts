@@ -243,6 +243,9 @@ describe('AccountDetail', () => {
       false,
     );
     expect(wrapper.find('.account-detail__edit').exists()).toBe(false);
+    expect(wrapper.find('a[href*="/transactions/import"]').exists()).toBe(
+      false,
+    );
     expect(wrapper.find('.account-detail__archive').exists()).toBe(false);
     expect(wrapper.text()).toContain('Interest payment');
     expect(wrapper.text()).toContain('accounts.detail.sources.reconciliation');

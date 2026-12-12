@@ -1,0 +1,456 @@
+import { readFileSync } from 'node:fs';
+import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
+import {
+  mockNuxtImport,
+  mountSuspended,
+  registerEndpoint,
+} from '@nuxt/test-utils/runtime';
+import { getQuery, readBody, setResponseStatus } from 'h3';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+
+import App from '~/app.vue';
+import type { Household } from '~/types/household';
+import type { ProblemDetail } from '~/types/api';
+import type { CsvPreview } from '~/types/csv';
+
+const { global: i18n } = createI18n({
+  legacy: false,
+  locale: 'fr',
+  messages: {
+    fr: JSON.parse(readFileSync('i18n/locales/fr-FR.json', 'utf8')),
+  },
+});
+mockNuxtImport('useI18n', () => () => i18n);
+
+const household: Household = {
+  id: 'personal',
+  name: 'Personal',
+  baseCurrency: 'EUR',
+  timezone: 'Europe/Paris',
+  createdAt: '2026-09-10T12:00:00Z',
+  updatedAt: '2026-09-10T12:00:00Z',
+};
+const account = {
+  id: 'loan',
+  householdId: household.id,
+  name: 'Home loan',
+  kind: 'loan',
+  currency: 'EUR',
+  archivedAt: null,
+};
+const valid = {
+  status: 'valid' as const,
+  line: 3,
+  bookingDate: '2026-08-10',
+  label: 'Store; refund',
+  signedAmount: '-9007199254740993.1234',
+};
+const header = '\uFEFF\r\nBooking;Description;Amount\r\n';
+const csv = header + '10/08/2026;"Store; refund";-9007199254740993,1234\r\n';
+const base = '/api/households/personal/accounts';
+const route = '/transactions/import?accountId=loan';
+const requests: unknown[] = [];
+let result: CsvPreview;
+let failure: ProblemDetail | undefined;
+let barrier: Promise<void> | undefined;
+let activeAccounts = [account];
+
+registerEndpoint('/api/households', () => [household]);
+registerEndpoint(base, (event) => ({
+  items: getQuery(event).status === 'active' ? activeAccounts : [],
+}));
+registerEndpoint('/api/households/other/accounts', () => ({
+  items: [{ ...account, householdId: 'other', id: 'new', name: 'Other loan' }],
+}));
+registerEndpoint(`${base}/loan/imports/csv/preview`, {
+  method: 'POST',
+  async handler(event) {
+    requests.push(await readBody(event));
+    await barrier;
+    if (failure) {
+      setResponseStatus(event, failure.status);
+      return failure;
+    }
+    return result;
+  },
+});
+
+enableAutoUnmount(afterEach);
+beforeEach(() => {
+  requests.length = 0;
+  activeAccounts = [account];
+  failure = undefined;
+  barrier = undefined;
+  result = { accountId: account.id, currency: 'EUR', rows: [valid] };
+});
+
+async function openPage(path = route) {
+  const wrapper = await mountSuspended(App, {
+    route: path,
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('.csv-import').exists()).toBe(true),
+  );
+  return wrapper;
+}
+
+async function chooseFile(wrapper: VueWrapper, data: BlobPart) {
+  const input = wrapper.get('input[type="file"]');
+  Object.defineProperty(input.element, 'files', {
+    configurable: true,
+    value: [new File([data], 'bank.csv')],
+  });
+  await input.trigger('change');
+  await vi.waitFor(() =>
+    expect(wrapper.get('form').attributes('aria-busy')).not.toBe('true'),
+  );
+}
+
+async function openConfiguration(data: string = csv) {
+  const wrapper = await openPage();
+  await vi.waitFor(() =>
+    expect(wrapper.get('[name="accountId"]').element).toHaveProperty(
+      'value',
+      account.id,
+    ),
+  );
+  expect(wrapper.text()).toContain('Dette');
+  await chooseFile(wrapper, data);
+  await wrapper.get('form').trigger('submit');
+  expect(document.activeElement).toBe(wrapper.get('h2').element);
+  return wrapper;
+}
+
+async function configure(data: string = csv) {
+  const wrapper = await openConfiguration(data);
+  for (const [field, column] of Object.entries({
+    bookingDate: 'Booking',
+    label: 'Description',
+    amount: 'Amount',
+  })) {
+    await wrapper.get(`[name="${field}"]`).setValue(column);
+  }
+  return wrapper;
+}
+
+describe('statement preview', () => {
+  it('sends exact UTF-8 text and the selected format to the preview proxy only', async () => {
+    const wrapper = await configure();
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('.csv-rows').text()).toContain(valid.label),
+    );
+    expect(requests).toEqual([
+      {
+        csv,
+        format: {
+          delimiter: 'semicolon',
+          dateFormat: 'day_month_year',
+          decimalSeparator: 'comma',
+          columns: {
+            bookingDate: 'Booking',
+            label: 'Description',
+            amount: 'Amount',
+          },
+        },
+      },
+    ]);
+    expect(wrapper.get('time').attributes('datetime')).toBe('2026-08-10');
+    expect(wrapper.get('.bh-currency-display').text()).toContain(
+      '-9\u202f007\u202f199\u202f254\u202f740\u202f993,1234',
+    );
+    expect(wrapper.text()).toContain('bank.csv');
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
+  });
+
+  it('keeps physical lines, all rejection reasons and filters separate from file errors', async () => {
+    result.rows.push({
+      line: 4,
+      status: 'rejected',
+      errors: [
+        { code: 'invalid_date', field: 'bookingDate' },
+        { code: 'invalid_amount', field: 'amount' },
+      ],
+    });
+    const wrapper = await configure(csv + 'bad;Private;0');
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.csv-rows > li')).toHaveLength(2),
+    );
+    expect(wrapper.text()).not.toContain('Private');
+    expect(wrapper.text()).toContain('Ligne 3');
+    await wrapper.get('[name="status"]').setValue('rejected');
+    const rows = wrapper.get('.csv-rows');
+    expect(rows.text()).not.toContain(valid.label);
+    expect(rows.text()).toContain('Ligne 4');
+    expect(rows.text()).toContain('Date bancaire');
+    expect(rows.text()).toContain('Date impossible');
+    expect(rows.text()).toContain('Montant signé');
+    expect(rows.text()).toContain('Montant nul ou invalide');
+    expect(rows.findAll('li li')).toHaveLength(2);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    await wrapper.get('.csv-back').trigger('click');
+    await wrapper.get('[name="dateFormat"]').setValue('month_day_year');
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]).toMatchObject({
+      csv: csv + 'bad;Private;0',
+      format: { dateFormat: 'month_day_year' },
+    });
+  });
+
+  it('keeps links and descriptions for unresolved mappings as each field is corrected', async () => {
+    const wrapper = await openConfiguration();
+    const form = wrapper.get('form');
+    const links = () => wrapper.findAll('.csv-errors a');
+    expect(links()).toHaveLength(0);
+    await form.trigger('submit');
+    expect(links()).toHaveLength(3);
+
+    await form.get('#csv-bookingDate').setValue('Booking');
+    expect(
+      form.get('#csv-bookingDate').attributes('aria-invalid'),
+    ).toBeUndefined();
+    expect(links()).toHaveLength(2);
+    for (const field of ['label', 'amount']) {
+      const control = form.get(`#csv-${field}`);
+      const errorId = `csv-${field}-error`;
+      expect(control.attributes('aria-invalid')).toBe('true');
+      expect(control.attributes('aria-describedby')).toBe(errorId);
+      expect(form.get(`#${errorId}`).text()).toBe('Choisissez une colonne.');
+      await wrapper.get(`a[href="#csv-${field}"]`).trigger('click');
+      expect(document.activeElement).toBe(control.element);
+    }
+
+    await form.get('#csv-label').setValue('Booking');
+    expect(links()).toHaveLength(3);
+    await form.get('#csv-label').setValue('Description');
+    expect(links().map((link) => link.attributes('href'))).toEqual([
+      '#csv-amount',
+    ]);
+    await form.get('#csv-amount').setValue('Amount');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
+    expect(requests).toEqual([]);
+  });
+
+  it('links duplicate columns and API errors and retries without losing the file', async () => {
+    const wrapper = await configure();
+    const form = wrapper.get('form');
+    await form.get('[name="amount"]').setValue('Booking');
+    await form.trigger('submit');
+    expect(requests).toEqual([]);
+    const summary = wrapper.get('[role="alert"][tabindex="-1"]');
+    expect(document.activeElement).toBe(summary.element);
+    expect(summary.findAll('a')).toHaveLength(2);
+    await summary.get('a[href="#csv-amount"]').trigger('click');
+    const amount = form.get('[name="amount"]');
+    expect(document.activeElement).toBe(amount.element);
+    await amount.setValue('Amount');
+    failure = {
+      type: 'urn:problem:validation-error',
+      title: 'Private details',
+      status: 422,
+      code: 'validation_error',
+      errors: [
+        {
+          location: 'body',
+          pointer: '#/format/columns/amount',
+          code: 'missing_csv_column',
+          detail: 'Private details',
+        },
+      ],
+    };
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(amount.attributes('aria-invalid')).toBe('true'),
+    );
+    expect(wrapper.text()).not.toContain('Private details');
+    expect(wrapper.find('.csv-rows').exists()).toBe(false);
+    failure = undefined;
+    await form.get('[name="decimalSeparator"]').setValue('dot');
+    expect(amount.attributes('aria-invalid')).toBe('true');
+    expect(wrapper.get('a[href="#csv-amount"]').text()).toContain(
+      'Une colonne manque',
+    );
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]).toMatchObject({
+      csv,
+      format: { decimalSeparator: 'dot' },
+    });
+  });
+
+  it('blocks empty, oversized and invalid UTF-8 files before upload', async () => {
+    const wrapper = await openPage('/transactions/import?accountId=unknown');
+    await vi.waitFor(() =>
+      expect(wrapper.find('[name="accountId"]').exists()).toBe(true),
+    );
+    const select = wrapper.get('[name="accountId"]');
+    expect(select.element).toHaveProperty('value', '');
+    await select.setValue('loan');
+    for (const [data, reason] of [
+      ['', 'vide'],
+      ['é'.repeat(524289), '1 Mio'],
+      [new Uint8Array([255]), 'UTF-8'],
+    ] as const) {
+      await chooseFile(wrapper, data);
+      expect(wrapper.get('[role="alert"]').text()).toContain(reason);
+      expect(wrapper.get('input[type="file"]').attributes('aria-invalid')).toBe(
+        'true',
+      );
+    }
+    expect(requests).toEqual([]);
+  });
+
+  it('checks the escaped UTF-8 JSON size before posting', async () => {
+    const wrapper = await configure(header + '\t'.repeat(1048500));
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.get('[role="alert"]').text()).toContain('envoi');
+    expect(requests).toEqual([]);
+  });
+
+  it('restores an unchanged preview and invalidates it on replacement', async () => {
+    const wrapper = await configure();
+    const form = wrapper.get('form');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.find('.csv-rows').exists()).toBe(true),
+    );
+    await wrapper.get('.csv-back').trigger('click');
+    await form.trigger('submit');
+    expect(wrapper.find('.csv-rows').exists()).toBe(true);
+    expect(requests).toHaveLength(1);
+    await wrapper.get('.csv-back').trigger('click');
+    await wrapper.get('.csv-back').trigger('click');
+    await chooseFile(wrapper, 'x'.repeat(1048577));
+    expect(wrapper.get('[role="alert"]').text()).toContain('1 Mio');
+    const replacement = 'When,Title,Value\n2026-08-10,Other,10.45';
+    await chooseFile(wrapper, replacement);
+    await form.trigger('submit');
+    expect(wrapper.get('[role="alert"]').text()).toContain('séparateur');
+    await form.get('[name="delimiter"]').setValue('comma');
+    await form.get('[name="dateFormat"]').setValue('year_month_day');
+    await form.get('[name="decimalSeparator"]').setValue('dot');
+    await form.get('[name="bookingDate"]').setValue('When');
+    await form.get('[name="label"]').setValue('Title');
+    await form.get('[name="amount"]').setValue('Value');
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]).toEqual({
+      csv: replacement,
+      format: {
+        delimiter: 'comma',
+        dateFormat: 'year_month_day',
+        decimalSeparator: 'dot',
+        columns: { bookingDate: 'When', label: 'Title', amount: 'Value' },
+      },
+    });
+  });
+
+  it('retries a server failure and allows a new account and file after account_not_found', async () => {
+    activeAccounts.push({ ...account, id: 'second', name: 'Other loan' });
+    const wrapper = await configure();
+    failure = {
+      type: 'urn:problem:server-error',
+      title: 'Private details',
+      status: 500,
+      code: 'internal_error',
+    };
+    const form = wrapper.get('form');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(form.get('[type="submit"]').text()).toBe('Réessayer'),
+    );
+    failure = {
+      type: 'urn:problem:account-not-found',
+      title: 'Private details',
+      status: 404,
+      code: 'account_not_found',
+    };
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('[role="alert"]').text()).toContain('disponible'),
+    );
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toEqual(requests[0]);
+    expect(form.get('[name="accountId"]').text()).not.toContain(account.name);
+    expect(form.text()).toContain('Other loan');
+    expect(form.text()).toContain('bank.csv');
+
+    await form.get('[name="accountId"]').setValue('second');
+    await chooseFile(wrapper, 'When;Title;Value\n10/08/2026;Refund;10,45');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
+    await form.trigger('submit');
+    expect(form.get('#csv-bookingDate').text()).toContain('When');
+    expect(document.activeElement).toBe(wrapper.get('h2').element);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(requests).toHaveLength(2);
+  });
+
+  it('paginates large previews and focuses the new range', async () => {
+    result.rows = Array.from({ length: 5000 }, (_, index) => ({
+      ...valid,
+      line: index + 3,
+    }));
+    const wrapper = await configure(
+      header + '10/08/2026;Store;-9007199254740993,1234\n'.repeat(5000),
+    );
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.csv-rows > li')).toHaveLength(50),
+    );
+    await wrapper.get('.csv-next').trigger('click');
+    expect(wrapper.get('.csv-rows li').text()).toContain('Ligne 53');
+    expect(document.activeElement).toBe(wrapper.get('.csv-range').element);
+    await wrapper.get('[name="status"]').setValue('rejected');
+    expect(wrapper.get('.csv-range').text()).toContain('Aucune ligne');
+    await wrapper.get('[name="status"]').setValue('all');
+    expect(wrapper.get('.csv-rows li').text()).toContain('Ligne 3');
+  });
+
+  it('distinguishes no active accounts from a header without records', async () => {
+    result.rows = [];
+    const wrapper = await configure(header);
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('aucune donnée'));
+    await wrapper.get('.csv-back').trigger('click');
+    await wrapper.get('.csv-back').trigger('click');
+    expect(wrapper.text()).toContain('bank.csv');
+    wrapper.unmount();
+    activeAccounts = [];
+    const empty = await openPage();
+    await vi.waitFor(() => expect(empty.text()).toContain('réactivez'));
+    expect(empty.find('input[type="file"]').exists()).toBe(false);
+  });
+
+  it('prevents resubmission and discards a late preview after a household change', async () => {
+    const wrapper = await configure();
+    let release = () => {};
+    barrier = new Promise((resolve) => {
+      release = resolve;
+    });
+    await wrapper.get('form').trigger('submit');
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    expect(wrapper.get('form').attributes('aria-busy')).toBe('true');
+    expect(useHouseholdSwitchLock().value).toBe(true);
+    expect(wrapper.get('.csv-import [role="status"]').text()).toContain(
+      'Analyse',
+    );
+    await wrapper.get('form').trigger('submit');
+    useActiveHousehold().activate({ ...household, id: 'other' });
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Other loan'));
+    expect(useHouseholdSwitchLock().value).toBe(false);
+    release();
+    await wrapper.get('[name="accountId"]').setValue('new');
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.get('input[type="file"]').attributes('aria-invalid')).toBe(
+      'true',
+    );
+    expect(wrapper.text()).not.toContain('bank.csv');
+    expect(wrapper.text()).not.toContain(valid.label);
+    expect(requests).toHaveLength(1);
+  });
+});

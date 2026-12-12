@@ -1202,6 +1202,11 @@ describe('transaction browsing', () => {
     const accountListUrl = `/transactions?accountId=${account.id}`;
     const accountLink = () => wrapper.find(`a[href="${accountListUrl}"]`);
     await vi.waitFor(() => expect(accountLink().exists()).toBe(true));
+    expect(
+      wrapper
+        .find(`a[href="/transactions/import?accountId=${account.id}"]`)
+        .exists(),
+    ).toBe(true);
     // Nuxt's mount helper stubs RouterLink, so follow its rendered href with the real router.
     const router = useRouter();
     await router.push(accountLink().attributes('href'));
@@ -1240,6 +1245,7 @@ describe('transaction browsing', () => {
       expect.stringContaining(olderOperation.label),
     ]);
     expect(wrapper.findAll('.transaction-day')).toHaveLength(2);
+    expect(wrapper.find('a[href="/transactions/import"]').exists()).toBe(true);
     expect(wrapper.find('.transactions-load-more').exists()).toBe(false);
     const listRequestCount = listRequests.length;
 

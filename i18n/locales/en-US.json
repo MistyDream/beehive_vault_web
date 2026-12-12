@@ -87,6 +87,83 @@
     "categorize": "To categorize",
     "all": "View all transactions for the month"
   },
+  "csv": {
+    "title": "Import a statement",
+    "description": "Check the rows before importing. Previewing creates no transactions and leaves balances unchanged. Leaving this page clears the file and settings.",
+    "steps": {
+      "source": "Account and file",
+      "configuration": "Configuration",
+      "preview": "Preview"
+    },
+    "fields": {
+      "accountId": "Active account",
+      "file": "CSV statement",
+      "delimiter": "Column separator",
+      "dateFormat": "Date format",
+      "decimalSeparator": "Decimal separator",
+      "bookingDate": "Booking date",
+      "label": "Label",
+      "amount": "Signed amount in file"
+    },
+    "options": {
+      "semicolon": "Semicolon",
+      "comma": "Comma",
+      "tab": "Tab",
+      "dot": "Point",
+      "day_month_year": "DD/MM/YYYY",
+      "year_month_day": "YYYY-MM-DD",
+      "month_day_year": "MM/DD/YYYY"
+    },
+    "asset": "Asset",
+    "debt": "Liability",
+    "no_accounts": "Create or restore an account to preview a statement.",
+    "file_help": "UTF-8 file with headers, up to 1 MiB and 5,000 records.",
+    "loading": "Loading accounts…",
+    "reading": "Reading file…",
+    "analyzing": "Analyzing file…",
+    "configure": "Configure statement",
+    "back": "Account and file",
+    "sample": "Start of file",
+    "mapping_help": "Choose three distinct columns. Dates require leading zeros. Amounts support up to four decimal places and no thousands separators.",
+    "preview": "Show preview",
+    "correct": "Edit settings",
+    "valid_count": "No valid rows | 1 valid row | {count} valid rows",
+    "rejected_count": "No rejected rows | 1 rejected row | {count} rejected rows",
+    "line": "Line {line}",
+    "filter": "Show rows",
+    "status": {
+      "all": "All rows",
+      "valid": "Valid",
+      "rejected": "Rejected"
+    },
+    "empty": "The statement contains headers but no data. Check the file or choose another one.",
+    "all_rejected": "All rows were rejected. Check your settings or correct the file.",
+    "no_results": "No matching rows. Choose “All rows” to clear the filter.",
+    "errors": {
+      "accounts": "Could not load active accounts.",
+      "file": "Choose a CSV statement.",
+      "empty": "The file is empty. Choose another statement.",
+      "encoding": "Could not read this file as UTF-8. Convert it to UTF-8 or choose another file.",
+      "too_large": "The file exceeds 1 MiB. Split the statement into smaller files.",
+      "json_size": "The statement is too large to send. Reduce the file size.",
+      "payload_too_large": "The statement is too large. Reduce the file size and try again.",
+      "preview": "Could not analyze the statement. Try again with the same settings.",
+      "account_not_found": "This account is no longer available. Choose an active account.",
+      "invalid_value": "Check the selected format.",
+      "empty_column_mapping": "Choose a column.",
+      "duplicate_column_mapping": "Choose a different column for each field.",
+      "missing_csv_header": "No header found. Add column names at the start of the file.",
+      "invalid_csv_header": "Some column names are empty or identical. Check the separator and file header.",
+      "missing_csv_column": "A column is missing. Check the separator and column names.",
+      "invalid_csv_syntax": "Could not read the file structure. Check the quotes and separator.",
+      "csv_row_limit": "Reduce the statement to 5,000 records or fewer.",
+      "column_count_mismatch": "The number of fields differs from the header.",
+      "invalid_date": "Invalid date or unexpected date format.",
+      "date_in_future": "Future date in the household’s time zone.",
+      "invalid_length": "The label must contain between 1 and 500 characters.",
+      "invalid_amount": "Zero or invalid amount. Use up to 16 integer digits and 4 decimal places."
+    }
+  },
   "transactions": {
     "delete": {
       "action": "Delete",

@@ -45,6 +45,7 @@ import type { NavigationLink } from '~/types/navigation-link';
 
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
+const switchLocked = useHouseholdSwitchLock();
 
 interface Props {
   household: Household;
@@ -63,11 +64,13 @@ const emit = defineEmits<Emits>();
 const menuItems = computed<NavigationLink[]>(() => [
   {
     text: t('household.menu.change'),
+    disabled: switchLocked.value,
     icon: LucideChevronsUpDown,
     onClick: () => emit('change'),
   },
   {
     text: t('household.menu.create'),
+    disabled: switchLocked.value,
     icon: LucidePlus,
     onClick: () => emit('create'),
   },

@@ -10,6 +10,7 @@ import type {
   UpdateAccountRequest,
   UpdateBalanceRequest,
 } from '~/types/account';
+import type { CsvPreview, CsvPreviewRequest } from '~/types/csv';
 import type { HouseholdId } from '~/types/household';
 
 export function useAccountApi() {
@@ -22,6 +23,15 @@ export function useAccountApi() {
       }),
     get: (householdId: HouseholdId, accountId: AccountId) =>
       $api<Account>(`/households/${householdId}/accounts/${accountId}`),
+    previewCsv: (
+      householdId: HouseholdId,
+      accountId: AccountId,
+      body: CsvPreviewRequest,
+    ) =>
+      $api<CsvPreview>(
+        `/households/${householdId}/accounts/${accountId}/imports/csv/preview`,
+        { method: 'POST', body },
+      ),
     listBalances: (householdId: HouseholdId, accountId: AccountId) =>
       $api<Balance[]>(
         `/households/${householdId}/accounts/${accountId}/balances`,
