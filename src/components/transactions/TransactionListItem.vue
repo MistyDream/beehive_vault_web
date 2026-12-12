@@ -73,7 +73,8 @@ const context = computed(() => {
 }
 
 .transaction-row__description {
-  @apply grid min-w-0 gap-1 break-words text-sm;
+  @apply grid min-w-0 grid-cols-1 gap-1 text-sm;
+  overflow-wrap: anywhere;
 }
 
 .transaction-row__description > span {
@@ -81,7 +82,7 @@ const context = computed(() => {
 }
 
 .transaction-row__amount {
-  @apply col-start-2 justify-self-start break-words font-semibold sm:col-start-auto sm:justify-self-end;
+  @apply col-start-2 justify-self-start font-semibold sm:col-start-auto sm:justify-self-end;
 }
 
 .transaction-row__arrow {

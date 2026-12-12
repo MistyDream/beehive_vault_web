@@ -103,7 +103,7 @@ const mobileNavigationItems = computed<NavigationItem[]>(() => [
 .app-shell__skip-link {
   @apply fixed top-2 left-2 z-[100];
   @apply -translate-y-20 focus:translate-y-0;
-  @apply px-4 py-2 rounded-md;
+  @apply flex min-h-11 items-center px-4 py-2 rounded-md;
   @apply bg-theme-accent-primary text-theme-text-on-accent-primary;
   @apply font-medium text-sm no-underline;
   @apply transition-transform duration-150;
@@ -113,6 +113,13 @@ const mobileNavigationItems = computed<NavigationItem[]>(() => [
 .app-shell__main {
   @apply min-w-0 flex-1 focus:outline-none lg:ml-64;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .app-shell__main :deep(:focus) {
+    scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 1024px) {

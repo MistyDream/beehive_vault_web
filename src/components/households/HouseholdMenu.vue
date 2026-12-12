@@ -119,7 +119,8 @@ const menuItems = computed<NavigationLink[]>(() => [
 
 .household-menu__details strong,
 .household-menu__details small {
-  @apply block truncate;
+  @apply block;
+  overflow-wrap: anywhere;
 }
 
 .household-menu__details strong {

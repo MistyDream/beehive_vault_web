@@ -360,7 +360,7 @@ watch(
 }
 
 .account-detail__header {
-  @apply mb-6 mt-3 flex items-start justify-between gap-4;
+  @apply mb-6 mt-3 flex flex-wrap items-start justify-between gap-4;
 }
 
 .account-detail__header h1 {
@@ -418,7 +418,7 @@ watch(
 }
 
 .account-detail__section-header {
-  @apply flex min-h-16 items-center justify-between gap-4;
+  @apply flex min-h-16 flex-wrap items-center justify-between gap-2;
   @apply border-b border-theme-border-secondary px-5 py-3 sm:px-6;
 }
 
@@ -436,13 +436,13 @@ watch(
 
 .account-detail__operation,
 .account-detail__history-entry {
-  @apply grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4;
+  @apply flex min-h-16 flex-wrap items-center justify-between gap-2;
   @apply px-5 py-3 sm:px-6;
 }
 
 .account-detail__operation-details,
 .account-detail__history-details {
-  @apply min-w-0;
+  @apply min-w-0 flex-1 basis-36;
 }
 
 .account-detail__operation-details strong,
@@ -454,17 +454,17 @@ watch(
 
 .account-detail__operation-details strong,
 .account-detail__history-details strong {
-  @apply truncate text-sm font-medium text-theme-text-primary;
+  @apply text-sm font-medium text-theme-text-primary;
 }
 
 .account-detail__operation-details small,
 .account-detail__history-details small {
-  @apply mt-1 truncate text-xs text-theme-text-muted;
+  @apply mt-1 text-xs text-theme-text-muted;
 }
 
 .account-detail__operation-amount,
 .account-detail__history-actions {
-  @apply shrink-0 font-medium;
+  @apply min-w-0 font-medium;
 }
 
 .account-detail__history-actions {

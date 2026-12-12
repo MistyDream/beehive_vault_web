@@ -64,6 +64,7 @@ const emit = defineEmits<Emits>();
 .bh-mobile-navigation__more {
   @apply flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 py-2;
   @apply text-xs font-medium text-theme-text-muted no-underline;
+  overflow-wrap: anywhere;
 }
 
 .bh-mobile-navigation__link:not(.is-active):hover,

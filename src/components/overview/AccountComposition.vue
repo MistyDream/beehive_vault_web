@@ -104,7 +104,7 @@ const accountNames = (group: AccountCompositionGroup): string =>
 }
 
 .account-composition__header {
-  @apply flex items-start justify-between gap-4;
+  @apply flex flex-wrap items-start justify-between gap-4;
 }
 
 .account-composition__header p {
@@ -116,7 +116,7 @@ const accountNames = (group: AccountCompositionGroup): string =>
 }
 
 .account-composition__all-link {
-  @apply inline-flex shrink-0 items-center gap-1 rounded-md;
+  @apply inline-flex min-h-11 items-center gap-1 rounded-md;
   @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
   @apply hover:text-theme-accent-primary;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
@@ -132,7 +132,7 @@ const accountNames = (group: AccountCompositionGroup): string =>
 }
 
 .account-composition__row {
-  @apply grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3;
+  @apply grid min-h-16 grid-cols-[auto_minmax(0,1fr)_fit-content(45%)_auto] items-center gap-3;
   @apply -mx-2 rounded-control px-2 py-3 text-theme-text-primary no-underline;
   @apply hover:bg-theme-bg-elevated;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
@@ -149,7 +149,7 @@ const accountNames = (group: AccountCompositionGroup): string =>
 
 .account-composition__details strong,
 .account-composition__details small {
-  @apply block truncate;
+  @apply block;
 }
 
 .account-composition__details strong {
@@ -187,10 +187,6 @@ const accountNames = (group: AccountCompositionGroup): string =>
 
   .account-composition__details {
     @apply self-end;
-  }
-
-  .account-composition__details small {
-    @apply hidden;
   }
 
   .account-composition__icon {

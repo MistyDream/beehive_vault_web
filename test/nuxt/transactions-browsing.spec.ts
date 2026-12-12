@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { enableAutoUnmount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount } from '@vue/test-utils';
 import {
   mockNuxtImport,
   mountSuspended,
@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
 import App from '~/app.vue';
+import { resizeViewport } from './viewport';
 import type { Account, AccountCollection } from '~/types/account';
 import type { Category } from '~/types/category';
 import type { OperationPage } from '~/types/operation';
@@ -1699,6 +1700,53 @@ describe('transaction browsing', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('shares an unapplied draft with the narrow filter dialog and preserves cancellation', async () => {
+    const resize = resizeViewport(1440, 900);
+    const wrapper = await mountSuspended(App, {
+      route: '/transactions?search=Store',
+      attachTo: document.body,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.get('[name="category"]').text()).toContain(category.name),
+    );
+    await wrapper.get('[name="accountId"]').setValue(account.id);
+    await wrapper.get('[name="nature"]').setValue('expense');
+    await wrapper.get('[name="category"]').setValue(category.id);
+    await wrapper.get('[name="period"]').setValue('custom');
+    await wrapper.get('[type="date"]').setValue('2026-01-01');
+    resize(320, 640);
+    const open = async () => {
+      await wrapper.get('.transactions-toolbar__mobile').trigger('click');
+      return new DOMWrapper(
+        document.querySelector<HTMLElement>('[role="dialog"]')!,
+      );
+    };
+    const dialog = await open();
+    expect(dialog.get('[name="accountId"]').element).toHaveProperty(
+      'value',
+      account.id,
+    );
+    await dialog.get('[name="nature"]').setValue('income');
+    await dialog.get('.bh-modal__close').trigger('click');
+    const reopened = await open();
+    expect(reopened.get('[name="category"]').element).toHaveProperty(
+      'value',
+      category.id,
+    );
+    resize(1440, 900);
+    await reopened.get('form').trigger('submit');
+    await vi.waitFor(() =>
+      expect(listRequests.at(-1)).toMatchObject({
+        accountId: account.id,
+        nature: 'expense',
+        categoryId: category.id,
+        dateFrom: '2026-01-01',
+        search: 'Store',
+      }),
+    );
+    expect(document.activeElement).toBe(wrapper.get('[name="period"]').element);
   });
 
   it('uses the large close target in the transaction filter dialog', async () => {

@@ -129,7 +129,8 @@ const handleToggleTheme = () => {
 
 .mobile-more-menu__details strong,
 .mobile-more-menu__details small {
-  @apply block truncate;
+  @apply block;
+  overflow-wrap: anywhere;
 }
 
 .mobile-more-menu__details strong {

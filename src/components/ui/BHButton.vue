@@ -108,7 +108,8 @@ function handleClick(event: MouseEvent) {
 .bh-button {
   @apply inline-flex gap-2 items-center justify-center;
   @apply rounded-control;
-  @apply font-medium whitespace-nowrap no-underline text-theme-text-primary;
+  @apply min-w-11 max-w-full font-medium whitespace-normal no-underline text-theme-text-primary;
+  overflow-wrap: anywhere;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-theme-bg-primary;
   @apply disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent;
   transition:
@@ -130,7 +131,7 @@ function handleClick(event: MouseEvent) {
 }
 
 .size-sm {
-  @apply text-xs px-3 py-1.5 min-h-9;
+  @apply text-xs px-3 py-1.5 min-h-11;
 }
 
 .size-md {

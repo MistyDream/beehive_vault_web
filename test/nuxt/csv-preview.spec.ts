@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
 import App from '~/app.vue';
+import { resizeViewport, screens } from './viewport';
 import type { Household } from '~/types/household';
 import type { ProblemDetail } from '~/types/api';
 import type { CsvConfirmationRequest, CsvPreview } from '~/types/csv';
@@ -508,6 +509,43 @@ async function selectAndReview(wrapper: VueWrapper) {
 }
 
 describe('statement confirmation', () => {
+  it.each(screens)(
+    'keeps a filtered selection and confirms the same statement at $width CSS pixels',
+    async ({ width, height }) => {
+      const resize = resizeViewport(width, height);
+      const label = 'Store'.repeat(100);
+      result.rows = [
+        { ...valid, label },
+        { ...valid, line: 4 },
+      ];
+      const data = csv.replace(valid.label, label) + csv.slice(header.length);
+      const wrapper = await preview(data);
+      await wrapper.get('#csv-line-3').trigger('click');
+      await wrapper.get('[name="status"]').setValue('selected');
+      await wrapper.get('#csv-nature-3').setValue('expense');
+      resize(844, 390);
+      await wrapper.get('#csv-effect-3').setValue('standard');
+      resize(width, height);
+      expect(wrapper.findAll('.csv-rows > li')).toHaveLength(1);
+      expect(wrapper.get('#csv-line-3').attributes('aria-pressed')).toBe(
+        'true',
+      );
+      await wrapper.get('form').trigger('submit');
+      expect(wrapper.get('.csv-rows').text()).toContain(label);
+      expect(wrapper.get('.bh-currency-display').text()).toContain(
+        '-9 007 199 254 740 993,1234',
+      );
+      await wrapper.get('form').trigger('submit');
+      await vi.waitFor(() => expect(wrapper.text()).toContain('transaction-3'));
+      expect(confirmations).toMatchObject([
+        {
+          csv: data,
+          rows: [{ line: 3, nature: 'expense', effect: 'standard' }],
+        },
+      ]);
+    },
+  );
+
   it('keeps keyboard focus on a neighbor or the empty range when deselecting filtered rows', async () => {
     result.rows.push({ ...valid, line: 5 }, { ...valid, line: 6 });
     const data = csv + '\n' + csv.slice(header.length).repeat(2);

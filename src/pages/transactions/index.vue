@@ -39,14 +39,15 @@
           class="transactions-toolbar__mobile"
           aria-haspopup="dialog"
           :aria-expanded="filtersOpen"
-          @click="filtersOpen = true"
+          @click="openFilters"
         >
           <LucideSlidersHorizontal :size="16" aria-hidden="true" />
           {{ t('transactions.filters.title') }}
         </BHButton>
       </div>
-      <div class="transaction-filters">
+      <div ref="desktopFilters" class="transaction-filters">
         <TransactionFilterFields
+          v-model="draft"
           :filters="filters"
           :time-zone="household.timezone"
           :account-options="accountOptions"
@@ -60,6 +61,7 @@
         large-close-target
       >
         <TransactionFilterFields
+          v-model="dialogDraft"
           :filters="filters"
           :time-zone="household.timezone"
           :account-options="accountOptions"
@@ -186,6 +188,7 @@ import { ApiError } from '~/types/api';
 import type { CategorySummary } from '~/types/transaction';
 import type { Operation, OperationPage } from '~/types/operation';
 import {
+  createFilterDraft,
   readTransactionFilters,
   transactionFilterQuery,
   type TransactionFilters,
@@ -219,6 +222,24 @@ const createTo = computed(() =>
 const filterKey = computed(() => JSON.stringify(filters.value));
 const search = ref(filters.value.search ?? '');
 const filtersOpen = ref(false);
+const desktopFilters = ref<HTMLElement>();
+watch(
+  filtersOpen,
+  (open) => {
+    // The mobile trigger can disappear while the dialog is open.
+    const toolbar = desktopFilters.value;
+    if (!open && toolbar && getComputedStyle(toolbar).display !== 'none') {
+      toolbar.querySelector('select')?.focus();
+    }
+  },
+  { flush: 'post' },
+);
+const draft = ref(createFilterDraft(filters.value));
+const dialogDraft = ref(createFilterDraft(filters.value));
+watch(filters, (next) => {
+  draft.value = createFilterDraft(next);
+  dialogDraft.value = createFilterDraft(next);
+});
 const title = ref<HTMLElement>();
 const listElement = ref<HTMLElement>();
 const page = shallowRef<OperationPage>();
@@ -398,7 +419,15 @@ function applySearch() {
   });
 }
 
+function openFilters() {
+  // Cancelling the dialog leaves the unfinished desktop fields untouched.
+  dialogDraft.value = { ...draft.value };
+  filtersOpen.value = true;
+}
+
 function applyFilters(next: TransactionFilters) {
+  // Applying the same dates might leave the URL unchanged.
+  draft.value = createFilterDraft(next);
   filtersOpen.value = false;
   return updateFilters(next);
 }
@@ -476,7 +505,7 @@ async function loadMore(event: MouseEvent) {
 
 <style lang="css" scoped>
 .transactions-page {
-  @apply mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8;
+  @apply mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8;
 }
 
 .transactions-page h1 {
@@ -484,7 +513,7 @@ async function loadMore(event: MouseEvent) {
 }
 
 .transactions-toolbar {
-  @apply grid gap-4 p-3 sm:p-4;
+  @apply grid grid-cols-1 gap-4 p-3 sm:p-4;
 }
 
 .transactions-toolbar__top {
@@ -492,7 +521,7 @@ async function loadMore(event: MouseEvent) {
 }
 
 .transactions-search {
-  @apply flex min-w-0 flex-1 flex-wrap items-end gap-2;
+  @apply flex min-w-0 flex-1 basis-72 flex-wrap items-end gap-2;
 }
 
 .transactions-search > :first-child {
