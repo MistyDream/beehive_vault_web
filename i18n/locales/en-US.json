@@ -69,6 +69,24 @@
     "skip_to_main": "Skip to main content",
     "logo_label": "Beehive Vault logo"
   },
+  "monthly_report": {
+    "title": "Monthly report",
+    "previous": "Previous month",
+    "next": "Next month",
+    "choose": "Choose a month, selected period {month}",
+    "year": "Year",
+    "current": "Return to the current month",
+    "unavailable": "This month is unavailable.",
+    "loading": "Loading report…",
+    "error": "Unable to load the monthly report.",
+    "empty": "No flows recorded for this month",
+    "count": "0 transactions | 1 transaction | {count} transactions",
+    "breakdown": "Flow breakdown",
+    "description": "Income and any monthly deficit on the left balance expenses and any surplus on the right. Amounts by category are listed below.",
+    "deficit": "Monthly deficit",
+    "categorize": "To categorize",
+    "all": "View all transactions for the month"
+  },
   "transactions": {
     "form": {
       "add": "Add a transaction",

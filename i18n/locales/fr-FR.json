@@ -69,6 +69,24 @@
     "skip_to_main": "Aller au contenu principal",
     "logo_label": "Logo Beehive Vault"
   },
+  "monthly_report": {
+    "title": "Rapport mensuel",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "choose": "Choisir un mois, période actuelle {month}",
+    "year": "Année",
+    "current": "Revenir au mois actuel",
+    "unavailable": "Ce mois n’est pas disponible.",
+    "loading": "Chargement du rapport…",
+    "error": "Impossible de charger le rapport mensuel.",
+    "empty": "Aucun flux enregistré pour ce mois",
+    "count": "0 transaction | 1 transaction | {count} transactions",
+    "breakdown": "Répartition des flux",
+    "description": "Les revenus et l’éventuel déficit du mois à gauche équilibrent les dépenses et le solde positif éventuel à droite. Les montants par catégorie sont détaillés ci-dessous.",
+    "deficit": "Déficit du mois",
+    "categorize": "À catégoriser",
+    "all": "Voir toutes les transactions du mois"
+  },
   "transactions": {
     "form": {
       "add": "Ajouter une transaction",
