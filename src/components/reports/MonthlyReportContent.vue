@@ -226,17 +226,45 @@ function rememberSource(event: MouseEvent) {
   });
 }
 
-// Wait for the rows to exist before restoring a history entry after a lazy load.
-watch(content, (element) => {
-  const { reportHousehold, reportSource, reportScroll } = history.state;
-  if (!element || reportHousehold !== props.householdId) return;
-  const link = Array.from(element.querySelectorAll('a')).find(
-    (item) =>
-      item.getAttribute('href') === reportSource &&
-      !!item.closest('figure') === history.state.reportNode,
-  );
-  link?.focus({ preventScroll: true });
-  if (typeof reportScroll === 'number') window.scrollTo(0, reportScroll);
+onMounted(() => {
+  const { reportHousehold, reportSource, reportNode, reportScroll } =
+    history.state;
+  if (!reportSource) return;
+
+  // Consume the entry even if the user leaves before the rows load.
+  history.replace(history.location, {
+    ...history.state,
+    reportHousehold: null,
+    reportSource: null,
+    reportNode: null,
+    reportScroll: null,
+  });
+  if (reportHousehold !== props.householdId) return;
+
+  // Start after the page has focused its heading. New interactions take priority.
+  const stopWaiting = watchPostEffect((onCleanup) => {
+    const element = content.value;
+    if (!element && !error.value) {
+      const stopListening = useEventListener(
+        window,
+        ['focusin', 'keydown', 'pointerdown', 'click', 'input', 'wheel'],
+        () => stopWaiting(),
+        { capture: true, passive: true },
+      );
+      onCleanup(stopListening);
+      return;
+    }
+
+    stopWaiting();
+    if (!element) return;
+    const link = Array.from(element.querySelectorAll('a')).find(
+      (item) =>
+        item.getAttribute('href') === reportSource &&
+        !!item.closest('figure') === reportNode,
+    );
+    link?.focus({ preventScroll: true });
+    if (typeof reportScroll === 'number') window.scrollTo(0, reportScroll);
+  });
 });
 </script>
 

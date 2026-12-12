@@ -78,6 +78,7 @@ const december: MonthlyFlowReport = {
 };
 
 let report: MonthlyFlowReport;
+let requestBarrier: Promise<void> | undefined;
 let unavailable: boolean;
 let query: ReturnType<typeof getQuery> | undefined;
 registerEndpoint('/api/households', () => [household]);
@@ -97,7 +98,8 @@ registerEndpoint(`${base}/transactions`, (event) => {
   return { items: [], total: 0, page: 1, limit: 50 };
 });
 registerEndpoint(`${base}/monthly-flows/2025-12`, () => december);
-registerEndpoint(`${base}/monthly-flows/2026-01`, (event) => {
+registerEndpoint(`${base}/monthly-flows/2026-01`, async (event) => {
+  await requestBarrier;
   if (unavailable) {
     setResponseStatus(event, 400);
     return { title: 'Unavailable', code: 'invalid_query' };
@@ -110,10 +112,15 @@ beforeEach(() => {
   clearNuxtData();
   vi.setSystemTime(new Date('2026-02-01T02:00:00Z'));
   report = structuredClone(january);
+  requestBarrier = undefined;
   unavailable = false;
   query = undefined;
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.scrollTo(0, 0);
+  vi.useRealTimers();
+});
 
 async function openReport(month = '2026-01') {
   const wrapper = await mountSuspended(App, {
@@ -296,6 +303,7 @@ describe('monthly report', () => {
       { ...period, nature: 'expense', uncategorized: 'true' },
     ]);
     const origin = '.report-row[href*="uncategorized"]';
+    window.scrollTo(0, 480);
     await wrapper.get(origin).trigger('click');
     await router.push(wrapper.get(origin).attributes('href'));
     await vi.waitFor(() =>
@@ -307,11 +315,53 @@ describe('monthly report', () => {
         limit: '50',
       }),
     );
+    const scroll = vi.spyOn(window, 'scrollTo');
     router.back();
     await vi.waitFor(() => expect(wrapper.find(origin).exists()).toBe(true));
     expect(router.currentRoute.value.path).toBe('/monthly-report/2026-01');
     expect(wrapper.find('.report-current').exists()).toBe(true);
     expect(document.activeElement).toBe(wrapper.get(origin).element);
+    expect(scroll).toHaveBeenCalledWith(0, 480);
+
+    window.scrollTo(0, 0);
+    await wrapper.get('button[aria-label="Mois précédent"]').trigger('click');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('décembre 2025'));
+    scroll.mockClear();
+    router.back();
+    await vi.waitFor(() => expect(wrapper.find(origin).exists()).toBe(true));
+    expect(document.activeElement).toBe(wrapper.get('h1').element);
+    expect(scroll).not.toHaveBeenCalledWith(0, 480);
+  });
+
+  it('keeps focus and scroll when editing the year during a delayed return', async () => {
+    const wrapper = await openReport();
+    const router = useRouter();
+    const origin = wrapper.get('.report-row[href*="food"]');
+    window.scrollTo(0, 480);
+    await origin.trigger('click');
+    await router.push(origin.attributes('href'));
+    await vi.waitFor(() => expect(query).toBeDefined());
+
+    let releaseRequest!: () => void;
+    requestBarrier = new Promise<void>((resolve) => {
+      releaseRequest = resolve;
+    });
+    router.back();
+    await vi.waitFor(() =>
+      expect(wrapper.find('.report-period').exists()).toBe(true),
+    );
+    expect(wrapper.find('.report-all').exists()).toBe(false);
+    await wrapper.get('.report-period').trigger('click');
+    const year = wrapper.get('input[name="year"]');
+    await year.setValue('2025');
+    expect(document.activeElement).toBe(year.element);
+    const scroll = vi.spyOn(window, 'scrollTo');
+    releaseRequest();
+    await vi.waitFor(() =>
+      expect(wrapper.find('.report-all').exists()).toBe(true),
+    );
+    expect(document.activeElement).toBe(year.element);
+    expect(scroll).not.toHaveBeenCalledWith(0, 480);
   });
 
   it('retries a failed request for the same period', async () => {
