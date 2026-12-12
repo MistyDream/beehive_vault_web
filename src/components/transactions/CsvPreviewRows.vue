@@ -72,7 +72,7 @@
     </p>
 
     <ul v-if="visible.length" class="csv-rows">
-      <li v-for="row in visible" :key="row.line">
+      <li v-for="(row, index) in visible" :key="row.line">
         <div class="flex flex-wrap items-center gap-2">
           <BHButton
             v-if="editable && row.status === 'valid'"
@@ -83,7 +83,7 @@
               issue(row.line, 'line') ? `csv-error-${row.line}` : undefined
             "
             :variant="choiceFor(row.line).selected ? 'primary' : 'secondary'"
-            @click="toggle(row.line)"
+            @click="toggle(row.line, index, $event)"
           >
             <LucideCheck
               v-if="choiceFor(row.line).selected"
@@ -130,7 +130,7 @@
               :suffix="row.line"
               :nature-error="issue(row.line, 'nature')"
               :effect-error="issue(row.line, 'effect')"
-              @change="emit('edit', row.line)"
+              @change="emit('classificationChange')"
             />
           </fieldset>
           <div v-else class="grid gap-1 md:col-span-3">
@@ -182,7 +182,7 @@ import type {
   CsvRowIssue,
 } from '~/types/csv';
 
-const { rows, issues, confirmation } = defineProps<
+const { rows, issues, confirmation, selectedCount } = defineProps<
   Pick<CsvPreview, 'rows' | 'currency'> & {
     editable: boolean;
     selectedCount: number;
@@ -193,7 +193,10 @@ const { rows, issues, confirmation } = defineProps<
 const choices = defineModel<Record<number, CsvChoice>>('choices', {
   required: true,
 });
-const emit = defineEmits<{ edit: [line?: number] }>();
+const emit = defineEmits<{
+  selectionChange: [];
+  classificationChange: [];
+}>();
 const { t } = useI18n();
 const { formatCalendarDate } = useLocaleFormatters();
 const bulk = ref<CsvChoice>({ selected: false, nature: '', effect: '' });
@@ -228,15 +231,27 @@ function transactionLabel(line: number) {
   return t('csv.transaction_id', { id });
 }
 
-function toggle(line: number) {
+async function toggle(line: number, index: number, event: MouseEvent) {
+  const restoreFocus =
+    status.value === 'selected' &&
+    event.currentTarget === document.activeElement;
+  const position = offset.value + index;
   const choice = choiceFor(line);
   choice.selected = !choice.selected;
-  emit('edit', line);
+  emit('selectionChange');
+
+  if (!restoreFocus) return;
+  await nextTick();
+  const neighbor = filtered.value[position] ?? filtered.value[position - 1];
+  const button =
+    neighbor && document.getElementById(`csv-line-${neighbor.line}`);
+  (button ?? range.value)?.focus();
 }
 
 function selectAll(selected: boolean) {
+  if (selectedCount === (selected ? validCount.value : 0)) return;
   for (const choice of Object.values(choices.value)) choice.selected = selected;
-  emit('edit');
+  emit('selectionChange');
 }
 
 async function applyBulk() {
@@ -249,7 +264,7 @@ async function applyBulk() {
     choice.effect = effect;
     count++;
   }
-  emit('edit');
+  emit('classificationChange');
   announcement.value = '';
   await nextTick();
   announcement.value = t('csv.applied', count);
@@ -286,7 +301,8 @@ watch(
   { flush: 'sync' },
 );
 watch(filtered, (items) => {
-  if (offset.value >= items.length) offset.value = 0;
+  if (!items.length) offset.value = 0;
+  else if (offset.value >= items.length) offset.value -= pageSize;
 });
 
 function reveal(line: number) {

@@ -155,7 +155,8 @@
           :currency="preview.currency"
           :confirmation="confirmation"
           :issues="rowIssues"
-          @edit="clearSelectionErrors"
+          @selection-change="onSelectionChange"
+          @classification-change="onClassificationChange"
         />
 
         <div v-if="step === 'result'" class="flex flex-wrap gap-3">
@@ -299,6 +300,9 @@ const selected = computed(() =>
     (row) => row.status === 'valid' && choices.value[row.line]?.selected,
   ),
 );
+const validSelectionSize = computed(
+  () => selected.value.length > 0 && selected.value.length <= 5000,
+);
 const reviewed = shallowRef<CsvSelection[]>([]);
 const confirmation = shallowRef<CsvConfirmation>();
 const importedCount = computed(() => {
@@ -306,7 +310,7 @@ const importedCount = computed(() => {
   return rows.filter((row) => row.status === 'imported').length;
 });
 const list = ref<{ reveal: (line: number) => void }>();
-const rowIssues = ref<CsvRowIssue[]>([]);
+const rowIssues = ref<(CsvRowIssue & { rejectedValue?: string })[]>([]);
 const selectionError = ref('');
 const hasErrors = computed(
   () =>
@@ -392,11 +396,24 @@ watch(
   { flush: 'sync' },
 );
 
-function clearSelectionErrors(line?: number) {
+function clearSelectionErrors() {
   selectionError.value = '';
-  rowIssues.value = line
-    ? rowIssues.value.filter((issue) => issue.line !== line)
-    : [];
+  rowIssues.value = [];
+}
+
+function onSelectionChange() {
+  if (validSelectionSize.value) selectionError.value = '';
+  rowIssues.value = rowIssues.value.filter(
+    ({ line }) => choices.value[line]?.selected,
+  );
+}
+
+function onClassificationChange() {
+  rowIssues.value = rowIssues.value.filter(({ line, field, rejectedValue }) => {
+    if (field === 'line') return true;
+    const value = choices.value[line]?.[field];
+    return !value || value === rejectedValue;
+  });
 }
 
 function clearErrors() {
@@ -551,7 +568,7 @@ function review() {
 }
 
 function prepareReview() {
-  if (!selected.value.length || selected.value.length > 5000) {
+  if (!validSelectionSize.value) {
     selectionError.value = t('csv.errors.invalid_selection_size');
     return false;
   }
@@ -643,9 +660,11 @@ function handleFailure(error: unknown, sent?: CsvSelection[]) {
         const match = pointer.exec(issue.pointer);
         const row = match && sent?.[Number(match[1])];
         if (match && row) {
+          const rowField = match[2] as CsvRowIssue['field'];
           rowIssues.value.push({
             line: row.line,
-            field: match[2] as CsvRowIssue['field'],
+            field: rowField,
+            rejectedValue: rowField === 'line' ? undefined : row[rowField],
             message: reason,
           });
         } else if (issue.pointer === '#/rows') {

@@ -508,6 +508,53 @@ async function selectAndReview(wrapper: VueWrapper) {
 }
 
 describe('statement confirmation', () => {
+  it('keeps keyboard focus on a neighbor or the empty range when deselecting filtered rows', async () => {
+    result.rows.push({ ...valid, line: 5 }, { ...valid, line: 6 });
+    const data = csv + '\n' + csv.slice(header.length).repeat(2);
+    const wrapper = await preview(data);
+    await wrapper.get('#csv-select-all').trigger('click');
+    await wrapper.get('[name="status"]').setValue('selected');
+    const line = (lineNumber: number) =>
+      wrapper.get<HTMLButtonElement>(`#csv-line-${lineNumber}`);
+    line(5).element.focus();
+    // Keyboard activation of a native button produces a click with zero detail.
+    await line(5).trigger('click', { detail: 0 });
+    expect(document.activeElement).toBe(line(6).element);
+    await line(6).trigger('click', { detail: 0 });
+    expect(document.activeElement).toBe(line(3).element);
+    await line(3).trigger('click', { detail: 0 });
+    expect(document.activeElement).toBe(wrapper.get('.csv-range').element);
+    expect(wrapper.get('.csv-range').text()).toContain('Aucune ligne');
+  });
+
+  it('focuses the previous selection when removing the only row on the last page', async () => {
+    result.rows = Array.from({ length: 101 }, (_, index) => ({
+      ...valid,
+      line: index + 3,
+    }));
+    const data = header + csv.slice(header.length).repeat(101);
+    const wrapper = await preview(data);
+    await wrapper.get('#csv-select-all').trigger('click');
+    await wrapper.get('[name="status"]').setValue('selected');
+    await wrapper.get('.csv-next').trigger('click');
+    await wrapper.get('.csv-next').trigger('click');
+    const last = wrapper.get<HTMLButtonElement>('#csv-line-103');
+    last.element.focus();
+    await last.trigger('click', { detail: 0 });
+    expect(document.activeElement).toBe(wrapper.get('#csv-line-102').element);
+  });
+
+  it('keeps the empty selection error until a row is selected', async () => {
+    const wrapper = await preview();
+    await wrapper.get('form').trigger('submit');
+    await wrapper.get('#csv-nature-3').setValue('income');
+    expect(wrapper.get('a[href="#csv-select-all"]').text()).toContain(
+      'au moins une ligne',
+    );
+    await wrapper.get('#csv-line-3').trigger('click');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
+  });
+
   it('reviews only explicit choices and preserves them until settings change', async () => {
     result.rows.push(
       { line: 4, status: 'rejected', errors: [{ code: 'invalid_amount' }] },
@@ -691,9 +738,18 @@ describe('statement confirmation', () => {
       expect(wrapper.get('.csv-errors').text()).toContain('Ligne 7'),
     );
     expect(wrapper.text()).not.toContain('Private details');
+    await form.get('#csv-effect-7').setValue('reversal');
+    expect(form.get('#csv-line-7').attributes('aria-describedby')).toBe(
+      'csv-error-7',
+    );
+    await form.get('#csv-nature-bulk').setValue('expense');
+    await form.get('#csv-effect-bulk').setValue('standard');
+    await form.get('#csv-apply').trigger('click');
+    expect(form.get('#csv-error-7').text()).toContain('refusée');
     await wrapper.get('a[href="#csv-line-7"]').trigger('click');
     expect(document.activeElement).toBe(form.get('#csv-line-7').element);
     await form.get('#csv-line-7').trigger('click');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
     await form.trigger('submit');
     await form.get('#csv-fileName').setValue('   ');
     await form.trigger('submit');
@@ -707,6 +763,40 @@ describe('statement confirmation', () => {
       fileName: 'updated.csv',
       rows: [{ line: 3, nature: 'expense', effect: 'standard' }],
     });
+  });
+
+  it('clears only the classification errors addressed by individual and bulk edits', async () => {
+    const wrapper = await preview();
+    await selectAndReview(wrapper);
+    failure = {
+      type: 'urn:problem:validation-error',
+      title: 'Private details',
+      status: 422,
+      code: 'validation_error',
+      errors: ['nature', 'effect'].map((field) => ({
+        location: 'body',
+        pointer: `#/rows/0/${field}`,
+        code: 'invalid_value',
+        detail: 'Private details',
+      })),
+    };
+    await wrapper.get('form').trigger('submit');
+    const links = () =>
+      wrapper.findAll('.csv-errors a').map((link) => link.attributes('href'));
+    await vi.waitFor(() =>
+      expect(links()).toEqual(['#csv-nature-3', '#csv-effect-3']),
+    );
+    await wrapper.get('#csv-select-all').trigger('click');
+    await wrapper.get('#csv-effect-3').setValue('reversal');
+    expect(links()).toEqual(['#csv-nature-3']);
+    await wrapper.get('#csv-nature-bulk').setValue('expense');
+    await wrapper.get('#csv-effect-bulk').setValue('standard');
+    await wrapper.get('#csv-apply').trigger('click');
+    expect(links()).toEqual(['#csv-nature-3']);
+    await wrapper.get('#csv-nature-bulk').setValue('income');
+    await wrapper.get('#csv-effect-bulk').setValue('standard');
+    await wrapper.get('#csv-apply').trigger('click');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
   });
 
   it('reviews edits before following a file name error from another step', async () => {
