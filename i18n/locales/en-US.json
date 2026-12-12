@@ -172,7 +172,7 @@
       "error": "Unable to delete this operation. Try again.",
       "transaction": {
         "title": "Delete this transaction?",
-        "effect": "This transaction will be removed from the account balance and the affected reports.",
+        "effect": "This transaction will be removed from the affected reports. The current balance can change only if the transaction date is later than the last reconciliation date.",
         "confirm": "Delete transaction",
         "success": "Transaction deleted"
       },

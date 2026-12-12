@@ -13,6 +13,7 @@ import App from '~/app.vue';
 import type { Account, AccountCollection } from '~/types/account';
 import type { Category } from '~/types/category';
 import type { OperationPage } from '~/types/operation';
+import type { MonthlyFlowReport } from '~/types/report';
 import type {
   CreateTransactionRequest,
   TransactionOperation,
@@ -30,6 +31,7 @@ const { global: i18n } = createI18n({
   locale: 'fr',
   messages: {
     fr: JSON.parse(readFileSync('i18n/locales/fr-FR.json', 'utf8')),
+    en: JSON.parse(readFileSync('i18n/locales/en-US.json', 'utf8')),
   },
 });
 mockNuxtImport('useI18n', () => () => i18n);
@@ -253,6 +255,32 @@ registerEndpoint(
   () => savingsAccount,
 );
 registerEndpoint(`${basePath}/accounts/${account.id}/balances`, () => []);
+registerEndpoint(`${basePath}/monthly-flows/2025-08`, (): MonthlyFlowReport => {
+  const empty = { total: '0', transactionCount: 0, categories: [] };
+  const deleted = deletedId === transaction.id;
+  return {
+    month: '2025-08',
+    dateFrom: '2025-08-01',
+    dateTo: '2025-08-31',
+    currency: 'EUR',
+    income: empty,
+    expenses: deleted
+      ? empty
+      : {
+          total: '24.50',
+          transactionCount: 1,
+          categories: [
+            {
+              categoryId: category.id,
+              categoryName: category.name,
+              amount: '24.50',
+              transactionCount: 1,
+            },
+          ],
+        },
+    netFlow: deleted ? '0' : '-24.50',
+  };
+});
 registerEndpoint(`${basePath}/categories`, () => [category, salary]);
 registerEndpoint(`${basePath}/transactions`, async (event) => {
   const query = getQuery(event);
@@ -431,6 +459,7 @@ for (const operation of [transaction, transfer]) {
 enableAutoUnmount(afterEach);
 
 beforeEach(() => {
+  i18n.locale.value = 'fr';
   writes.length = 0;
   transferWrites.length = 0;
   deletions.length = 0;
@@ -1061,6 +1090,144 @@ describe('individual operation deletion', () => {
   const dialog = () => document.querySelector('[role="alertdialog"]');
   const confirm = () =>
     dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  const transactionEffect =
+    'Cette transaction sera retirée des rapports concernés. Le solde actuel ne peut changer que si la transaction est postérieure à la date du dernier rapprochement.';
+
+  it.each([
+    {
+      locale: 'fr',
+      operation: transaction,
+      title: 'Supprimer cette transaction ?',
+      effect: transactionEffect,
+      warning: 'Cette action ne peut pas être annulée dans Beehive Vault.',
+      action: 'Supprimer la transaction',
+      cancel: 'Annuler',
+    },
+    {
+      locale: 'en',
+      operation: transaction,
+      title: 'Delete this transaction?',
+      effect:
+        'This transaction will be removed from the affected reports. The current balance can change only if the transaction date is later than the last reconciliation date.',
+      warning: 'This action cannot be undone in Beehive Vault.',
+      action: 'Delete transaction',
+      cancel: 'Cancel',
+    },
+    {
+      locale: 'en',
+      operation: transfer,
+      title: 'Delete this transfer?',
+      effect:
+        'Both movements will be deleted together from the affected accounts.',
+      warning: 'This action cannot be undone in Beehive Vault.',
+      action: 'Delete transfer',
+      cancel: 'Cancel',
+    },
+  ] as const)(
+    'describes $operation.operationType deletion in $locale and cancels without writing',
+    async ({ locale, operation, title, effect, warning, action, cancel }) => {
+      i18n.locale.value = locale;
+      const wrapper = await mountSuspended(App, {
+        route: `/transactions/${operation.operationType}/${operation.id}`,
+        attachTo: document.body,
+      });
+      const trigger = '.transaction-detail button[aria-haspopup="dialog"]';
+      await vi.waitFor(() => expect(wrapper.find(trigger).exists()).toBe(true));
+      const button = wrapper.get(trigger);
+      await button.trigger('click');
+      const label = document.getElementById(
+        dialog()?.getAttribute('aria-labelledby') ?? '',
+      );
+      const description = document.getElementById(
+        dialog()?.getAttribute('aria-describedby') ?? '',
+      );
+      expect(label?.textContent).toBe(title);
+      expect(description?.textContent).toContain(effect);
+      expect(description?.textContent).toContain(warning);
+      expect(confirm()?.textContent?.trim()).toBe(action);
+      const cancelButton = dialog()?.querySelector<HTMLButtonElement>(
+        'form button[type="button"]',
+      );
+      expect(cancelButton?.textContent?.trim()).toBe(cancel);
+      cancelButton?.click();
+      await vi.waitFor(() => {
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(button.element);
+      });
+      expect(deletions).toEqual([]);
+      expect(writes).toEqual([]);
+      expect(transferWrites).toEqual([]);
+    },
+  );
+
+  function reconciledAccounts(calculatedBalance: string): AccountCollection {
+    return {
+      items: [
+        {
+          ...account,
+          balanceDate: '2025-08-10',
+          latestBalance: '100.0000',
+          calculatedBalance,
+        },
+      ],
+      totals: {
+        daily: calculatedBalance,
+        savings: '0.0000',
+        liabilities: '0.0000',
+      },
+    };
+  }
+
+  it.each([
+    ['2025-08-09', '100.0000', '100,00 €'],
+    ['2025-08-10', '100.0000', '100,00 €'],
+    ['2025-08-11', '75.5000', '75,50 €'],
+  ])(
+    'shows the reported balance and expenses before and after deleting a purchase dated %s',
+    async (bookingDate, balanceBefore, displayedBalance) => {
+      transactionDetail = {
+        ...categorizedExpenses[0]!,
+        id: transaction.id,
+        bookingDate,
+      };
+      activeAccounts = reconciledAccounts(balanceBefore);
+      const wrapper = await mountSuspended(App, {
+        route: '/accounts',
+        attachTo: document.body,
+      });
+      const router = useRouter();
+      const balance = () => wrapper.get('.account-list__amount').text();
+      await vi.waitFor(() => expect(balance()).toBe(displayedBalance));
+      await router.push('/monthly-report/2025-08');
+      await vi.waitFor(() =>
+        expect(wrapper.get('.report-row .bh-currency-display').text()).toBe(
+          '24,50 €',
+        ),
+      );
+      await router.push(`/transactions/transaction/${transaction.id}`);
+      const trigger = '.transaction-detail button[aria-haspopup="dialog"]';
+      await vi.waitFor(() => expect(wrapper.find(trigger).exists()).toBe(true));
+      await wrapper.get(trigger).trigger('click');
+      expect(dialog()?.querySelector('time')?.dateTime).toBe(bookingDate);
+      expect(dialog()?.textContent).toContain(transactionEffect);
+      confirm()?.click();
+      await vi.waitFor(() =>
+        expect(router.currentRoute.value.path).toBe('/transactions'),
+      );
+      expect(deletions).toEqual([`${basePath}/transactions/${transaction.id}`]);
+      activeAccounts = reconciledAccounts('100.0000');
+      await router.push('/accounts');
+      await vi.waitFor(() => expect(balance()).toBe('100,00 €'));
+      await router.push('/monthly-report/2025-08');
+      await vi.waitFor(() =>
+        expect(wrapper.get('.report-content').text()).toContain(
+          i18n.t('monthly_report.empty'),
+        ),
+      );
+      expect(wrapper.find('.report-row').exists()).toBe(false);
+    },
+  );
 
   it('shows a missing transfer when its detail reopens before DELETE completes', async () => {
     const wrapper = await mountSuspended(App, {

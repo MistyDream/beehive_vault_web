@@ -167,7 +167,11 @@ En modification, une transaction ordinaire ne peut pas devenir un transfert et i
 
 La suppression est individuelle et utilise un dialogue simple. Elle ne demande ni saisie de confirmation ni deuxième avertissement.
 
-Pour un revenu ou une dépense, le dialogue rappelle que le mouvement sera retiré du solde du compte et des rapports concernés. Pour un transfert, il rappelle que les deux mouvements seront supprimés ensemble.
+Pour un revenu ou une dépense, le dialogue indique « Cette transaction sera retirée des rapports concernés. Le solde actuel ne peut changer que si la transaction est postérieure à la date du dernier rapprochement. »
+
+Le dernier rapprochement couvre toute la journée. La suppression d’une transaction datée de ce jour ou d’un jour antérieur laisse donc le solde actuel inchangé. Seules les transactions des jours suivants interviennent dans le calcul du solde par l’API. Le client ne recalcule aucun montant.
+
+Pour un transfert, le dialogue rappelle que les deux mouvements seront supprimés ensemble.
 
 L'API réalise une suppression logique, mais aucune restauration n'est exposée dans la V1. L'interface présente donc l'action comme non annulable. Les actions en masse sont exclues.
 
