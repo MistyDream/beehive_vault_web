@@ -134,4 +134,12 @@ async function showPage(start: number) {
   @apply grid items-center gap-2 border-t border-theme-border-secondary py-4;
   @apply md:grid-cols-[12rem_minmax(0,1fr)_minmax(0,32%)] md:gap-4;
 }
+
+.csv-rows :deep(.variant-success) {
+  @apply bg-theme-status-success/10;
+}
+
+.csv-rows :deep(.variant-error) {
+  @apply bg-theme-status-error/10;
+}
 </style>

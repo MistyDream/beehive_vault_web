@@ -108,7 +108,7 @@ async function chooseFile(wrapper: VueWrapper, data: BlobPart) {
   );
 }
 
-async function configure(data: string = csv) {
+async function openConfiguration(data: string = csv) {
   const wrapper = await openPage();
   await vi.waitFor(() =>
     expect(wrapper.get('[name="accountId"]').element).toHaveProperty(
@@ -120,6 +120,11 @@ async function configure(data: string = csv) {
   await chooseFile(wrapper, data);
   await wrapper.get('form').trigger('submit');
   expect(document.activeElement).toBe(wrapper.get('h2').element);
+  return wrapper;
+}
+
+async function configure(data: string = csv) {
+  const wrapper = await openConfiguration(data);
   for (const [field, column] of Object.entries({
     bookingDate: 'Booking',
     label: 'Description',
@@ -196,6 +201,40 @@ describe('statement preview', () => {
     });
   });
 
+  it('keeps links and descriptions for unresolved mappings as each field is corrected', async () => {
+    const wrapper = await openConfiguration();
+    const form = wrapper.get('form');
+    const links = () => wrapper.findAll('.csv-errors a');
+    expect(links()).toHaveLength(0);
+    await form.trigger('submit');
+    expect(links()).toHaveLength(3);
+
+    await form.get('#csv-bookingDate').setValue('Booking');
+    expect(
+      form.get('#csv-bookingDate').attributes('aria-invalid'),
+    ).toBeUndefined();
+    expect(links()).toHaveLength(2);
+    for (const field of ['label', 'amount']) {
+      const control = form.get(`#csv-${field}`);
+      const errorId = `csv-${field}-error`;
+      expect(control.attributes('aria-invalid')).toBe('true');
+      expect(control.attributes('aria-describedby')).toBe(errorId);
+      expect(form.get(`#${errorId}`).text()).toBe('Choisissez une colonne.');
+      await wrapper.get(`a[href="#csv-${field}"]`).trigger('click');
+      expect(document.activeElement).toBe(control.element);
+    }
+
+    await form.get('#csv-label').setValue('Booking');
+    expect(links()).toHaveLength(3);
+    await form.get('#csv-label').setValue('Description');
+    expect(links().map((link) => link.attributes('href'))).toEqual([
+      '#csv-amount',
+    ]);
+    await form.get('#csv-amount').setValue('Amount');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
+    expect(requests).toEqual([]);
+  });
+
   it('links duplicate columns and API errors and retries without losing the file', async () => {
     const wrapper = await configure();
     const form = wrapper.get('form');
@@ -232,6 +271,10 @@ describe('statement preview', () => {
     expect(wrapper.find('.csv-rows').exists()).toBe(false);
     failure = undefined;
     await form.get('[name="decimalSeparator"]').setValue('dot');
+    expect(amount.attributes('aria-invalid')).toBe('true');
+    expect(wrapper.get('a[href="#csv-amount"]').text()).toContain(
+      'Une colonne manque',
+    );
     await form.trigger('submit');
     await vi.waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1]).toMatchObject({

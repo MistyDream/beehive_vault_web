@@ -166,8 +166,8 @@ const summary = ref<HTMLElement>();
 const busy = ref<'loading' | 'reading' | 'analyzing' | null>('loading');
 const loadFailed = ref(false);
 const message = ref('');
-const errors = ref<CsvErrors>({});
-const invalidFields = computed(() => Object.keys(errors.value) as CsvField[]);
+const fieldErrors = ref<CsvErrors>({});
+const validateMappings = ref(false);
 const accounts = shallowRef<Account[]>([]);
 const accountId = ref('');
 const account = computed(() =>
@@ -193,6 +193,26 @@ const structure = computed(() => inspectCsv(csv.value, format.value.delimiter));
 const invalidStructure = computed(
   () => step.value === 'configuration' && !!structure.value.error,
 );
+const errors = computed(() => {
+  const current = { ...fieldErrors.value };
+  if (!validateMappings.value || invalidStructure.value) return current;
+
+  const mapping = format.value.columns;
+  for (const column of columns) {
+    const name = mapping[column];
+    if (!name) current[column] = t('csv.errors.empty_column_mapping');
+    else if (
+      columns.some((other) => other !== column && mapping[other] === name)
+    ) {
+      current[column] = t('csv.errors.duplicate_column_mapping');
+    }
+  }
+  return current;
+});
+const invalidFields = computed(() => {
+  const fields = Object.keys(errors.value) as CsvField[];
+  return fields.filter((field) => errors.value[field]);
+});
 const preview = shallowRef<CsvPreview>();
 const retry = ref(false);
 const action = computed(() => {
@@ -228,22 +248,30 @@ watch(
   () => {
     preview.value = undefined;
     message.value = '';
-    delete errors.value.accountId;
+    delete fieldErrors.value.accountId;
   },
   { flush: 'sync' },
 );
 watch(
-  format,
   () => {
-    preview.value = undefined;
-    clearErrors();
+    const { columns, ...options } = format.value;
+    return { ...options, ...columns };
   },
-  { deep: true, flush: 'sync' },
+  (next, previous) => {
+    preview.value = undefined;
+    message.value = '';
+    retry.value = false;
+    for (const field of Object.keys(next) as (keyof typeof next)[]) {
+      if (next[field] !== previous[field]) fieldErrors.value[field] = undefined;
+    }
+  },
+  { flush: 'sync' },
 );
 
 function clearErrors() {
   message.value = '';
-  errors.value = {};
+  fieldErrors.value = {};
+  validateMappings.value = false;
   retry.value = false;
 }
 
@@ -288,13 +316,14 @@ async function loadAccounts() {
 
 async function readFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
+  delete fieldErrors.value.file;
   resetColumns();
   csv.value = '';
   fileName.value = file?.name ?? '';
   if (!file) return;
 
   if (file.size > maxBytes) {
-    errors.value.file = t('csv.errors.too_large');
+    fieldErrors.value.file = t('csv.errors.too_large');
   } else {
     busy.value = 'reading';
     try {
@@ -307,39 +336,29 @@ async function readFile(event: Event) {
       });
       const text = decoder.decode(bytes);
       if (text.trim()) csv.value = text;
-      else errors.value.file = t('csv.errors.empty');
+      else fieldErrors.value.file = t('csv.errors.empty');
     } catch {
-      errors.value.file = t('csv.errors.encoding');
+      fieldErrors.value.file = t('csv.errors.encoding');
     } finally {
       busy.value = null;
     }
   }
-  if (errors.value.file) focusSummary();
+  if (fieldErrors.value.file) focusSummary();
 }
 
 async function advance() {
   if (busy.value || !isCurrent() || step.value === 'preview') return;
   if (step.value === 'source') {
     if (!account.value)
-      errors.value.accountId = t('transactions.form.error.accountId');
-    if (!csv.value) errors.value.file ||= t('csv.errors.file');
+      fieldErrors.value.accountId = t('transactions.form.error.accountId');
+    if (!csv.value) fieldErrors.value.file ||= t('csv.errors.file');
     if (invalidFields.value.length) return focusSummary();
     return goTo('configuration');
   }
 
   clearErrors();
   if (structure.value.error || !account.value || !csv.value) return;
-  for (const column of columns) {
-    const name = format.value.columns[column];
-    if (!name) errors.value[column] = t('csv.errors.empty_column_mapping');
-    else if (
-      columns.some(
-        (other) => other !== column && format.value.columns[other] === name,
-      )
-    ) {
-      errors.value[column] = t('csv.errors.duplicate_column_mapping');
-    }
-  }
+  validateMappings.value = true;
   if (invalidFields.value.length) return focusSummary();
   if (preview.value) return goTo('preview');
 
@@ -391,7 +410,7 @@ function handleFailure(error: unknown) {
         const field = fieldsByPointer.get(issue.pointer);
         const key = `csv.errors.${issue.code}`;
         const reason = t(te(key) ? key : 'csv.errors.invalid_value');
-        if (field) errors.value[field] = reason;
+        if (field) fieldErrors.value[field] = reason;
         else message.value = reason;
       }
       if (!message.value && !invalidFields.value.length) {
@@ -433,7 +452,7 @@ ol li {
 }
 
 ol [aria-current] {
-  @apply bg-theme-accent-primary/20 font-semibold text-theme-accent-primary-strong;
+  @apply bg-theme-accent-primary/20 font-semibold text-theme-text-primary;
 }
 
 .csv-source {
@@ -461,8 +480,9 @@ input {
   @apply whitespace-normal;
 }
 
-.csv-import :deep(:focus-visible) {
-  @apply rounded-control outline-none ring-2 ring-theme-accent-primary;
+.csv-import :is(header, .bh-surface) :deep(:focus-visible) {
+  @apply rounded-control outline outline-2 outline-offset-2 outline-theme-accent-secondary-strong;
+  @apply ring-0 ring-offset-0;
   scroll-margin-block: 1rem 6rem;
 }
 </style>
