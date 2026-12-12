@@ -350,7 +350,7 @@ describe('statement preview', () => {
     });
   });
 
-  it('retries a server failure and removes an unavailable account', async () => {
+  it('retries a server failure and allows a new account and file after account_not_found', async () => {
     activeAccounts.push({ ...account, id: 'second', name: 'Other loan' });
     const wrapper = await configure();
     failure = {
@@ -379,6 +379,15 @@ describe('statement preview', () => {
     expect(form.get('[name="accountId"]').text()).not.toContain(account.name);
     expect(form.text()).toContain('Other loan');
     expect(form.text()).toContain('bank.csv');
+
+    await form.get('[name="accountId"]').setValue('second');
+    await chooseFile(wrapper, 'When;Title;Value\n10/08/2026;Refund;10,45');
+    expect(wrapper.find('.csv-errors').exists()).toBe(false);
+    await form.trigger('submit');
+    expect(form.get('#csv-bookingDate').text()).toContain('When');
+    expect(document.activeElement).toBe(wrapper.get('h2').element);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(requests).toHaveLength(2);
   });
 
   it('paginates large previews and focuses the new range', async () => {

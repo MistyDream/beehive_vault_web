@@ -396,6 +396,7 @@ function handleFailure(error: unknown) {
         ({ id }) => id !== accountId.value,
       );
       accountId.value = '';
+      clearErrors();
       step.value = 'source';
       message.value = t('csv.errors.account_not_found');
       return;
