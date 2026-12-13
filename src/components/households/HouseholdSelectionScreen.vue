@@ -10,7 +10,7 @@
         <span>Beehive Vault</span>
       </div>
 
-      <section class="household-selection-screen__panel">
+      <section class="household-selection-screen__panel" :inert="selecting">
         <h1 ref="titleElement" tabindex="-1">
           {{ t('household.selection.title') }}
         </h1>
@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { isNavigationFailure, NavigationFailureType } from 'vue-router';
 import type { Household, HouseholdId } from '~/types/household';
 
 interface Props {
@@ -93,15 +94,33 @@ const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const { activate } = useActiveHousehold();
 const titleElement = ref<HTMLHeadingElement | null>(null);
+const selecting = ref(false);
 
 onMounted(() => {
   titleElement.value?.focus();
 });
 
 async function selectHousehold(household: Household): Promise<void> {
-  activate(household);
-  emit('selected', household);
-  await navigateTo(localePath('/'));
+  const previousFocus = document.activeElement;
+  selecting.value = true;
+  try {
+    // Activation remounts the current page. Leave it first so it cannot
+    // request the next household's history on the way to the overview.
+    const result = await navigateTo(localePath('/'));
+    if (
+      result === undefined ||
+      isNavigationFailure(result, NavigationFailureType.duplicated)
+    ) {
+      activate(household);
+      emit('selected', household);
+    }
+  } finally {
+    selecting.value = false;
+    await nextTick();
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
 }
 </script>
 

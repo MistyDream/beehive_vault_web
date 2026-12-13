@@ -36,6 +36,14 @@
         </dd>
       </div>
     </dl>
+    <NuxtLink
+      id="net-worth-history"
+      :to="localePath('/net-worth/history')"
+      class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-theme-accent-secondary-strong focus-visible:ring-2 focus-visible:ring-theme-accent-primary"
+    >
+      {{ t('history.open') }}
+      <LucideArrowRight :size="18" aria-hidden="true" />
+    </NuxtLink>
   </BHSurface>
 </template>
 
@@ -50,6 +58,17 @@ defineProps<Props>();
 
 const { t } = useI18n();
 const titleId = useId();
+const localePath = useLocalePath();
+const route = useRoute();
+
+onMounted(() => {
+  if (
+    route.hash === '#net-worth-history' &&
+    document.activeElement === document.body
+  ) {
+    document.getElementById('net-worth-history')?.focus();
+  }
+});
 </script>
 
 <style lang="css" scoped>

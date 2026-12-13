@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Évolution du patrimoine · Beehive Vault</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f8f6f0;--paper:#fffefa;--ink:#282720;--muted:#69665d;--line:#e4e0d6;--link:#11626c;--soft:#f6f4eb;--accent:#f6bf47;--selected:#fff2cb;--red:#a9412c;--shadow:0 6px 24px #48331009}
+.dark{color-scheme:dark;--bg:#22221f;--paper:#2c2c28;--ink:#fff9e9;--muted:#c0bbad;--line:#484741;--link:#83d2d7;--soft:#353530;--selected:#554326;--red:#ffab93;--shadow:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+aside{background:#24241f;color:#e3e1d8;position:fixed;inset:0 auto 0 0;width:228px;padding:32px 18px;display:flex;flex-direction:column;gap:6px}
+.brand,.row,.top,.nav,.back,.mark{display:flex;align-items:center;gap:12px}
+.brand{font-size:19px;letter-spacing:-.7px;color:#fff;margin:0 10px 40px}
+.brand svg{width:34px;height:36px;color:var(--accent)}
+.nav{padding:13px;border-radius:8px;font-weight:500;color:#cac9c1}
+.nav.active{background:#3a3931;color:#ffcf64}
+svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.house{margin-top:auto;border-top:1px solid #47463f;padding:20px 8px 0}
+.mark{justify-content:center;width:40px;height:40px;background:var(--selected);color:var(--ink);border-radius:10px;font-size:14px;flex-shrink:0}
+main{margin-left:228px;padding:22px clamp(22px,5vw,86px) 60px}
+.wrap{max-width:1060px;margin:auto}
+.top,.spread{justify-content:space-between;flex-wrap:wrap}
+.top{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:26px;gap:6px}
+button,select{font:inherit;font-weight:550;font-size:14px;min-height:44px;min-width:44px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{background:var(--soft);border-color:var(--muted)}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.back{border:0;background:none;color:var(--link);padding:0 4px;gap:7px}
+.primary{background:var(--accent);border:1px solid #e1a735;color:#28241b}
+.primary:hover{background:#ffd878}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-1px;font-weight:660}
+h2{font-size:19px;letter-spacing:-.35px}
+p,small,.muted,label{color:var(--muted)}
+p{margin-top:7px}
+small,label{font-size:13px}
+.panel{padding:clamp(16px,2.4vw,30px);margin-top:22px;background:var(--paper);border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.metrics{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;padding-block:22px;align-items:center}
+.metrics div+div{padding-left:22px;border-left:1px solid var(--line)}
+.metrics b{display:block;font-size:clamp(18px,2.1vw,26px);font-weight:600;letter-spacing:-.6px}
+.metrics div:first-child b{font-size:clamp(23px,2.6vw,34px)}
+.negative{color:var(--red)}
+#message{text-align:center;padding:56px 18px}
+#message button{margin-top:16px}
+#tools{margin-top:34px;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+#tools select{background:transparent}
+#home button{margin-top:14px}
+@media(max-width:940px){
+  aside{width:178px;padding:24px 8px}
+  .brand,.nav{font-size:14px;gap:7px}
+  main{margin-left:178px;padding-inline:20px}
+}
+@media(max-width:760px){
+  aside{inset:auto 0 0;width:100%;height:68px;flex-direction:row;justify-content:space-around;z-index:3;padding:6px;gap:0}
+  .brand,.house{display:none}
+  .nav{font-size:11px;flex-direction:column;padding:6px 4px;gap:3px;flex:1}
+  main{margin:0;padding:12px 14px 98px}
+  .metrics{grid-template-columns:1fr 1fr;gap:12px;padding:14px 0}
+  .metrics div:first-child{grid-column:1/-1}
+  .metrics div+div{border:0;padding:0}
+  .metrics b{font-size:16px}
+  .top{margin-bottom:20px;padding-bottom:8px}
+  .top button{font-size:13px}
+  .panel{margin-top:16px}
+  #tools{justify-content:start}
+  body{font-size:14px}
+  h2{font-size:17px}
+}
+.range,.step{display:flex;gap:6px;align-items:center}
+.range button[aria-pressed=true]{background:var(--selected);border-color:#be9133}
+#period{margin-top:22px}
+#date{min-width:100px;text-align:center;font-weight:600}
+#plot{margin:8px 0 18px 48px;position:relative;height:194px}
+#plot svg{width:100%;height:100%;overflow:visible}
+#plot line,#plot path{vector-effect:non-scaling-stroke}
+.axis{position:absolute;left:-48px;transform:translateY(-50%);font-size:12px;color:var(--muted)}
+#labels{margin-left:48px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+#cursor{display:block;width:100%;margin:0;height:44px;accent-color:var(--link)}
+.note{padding:10px 12px;border-radius:8px;background:var(--soft);font-size:14px}
+#data{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+th,td{text-align:right;border-top:1px solid var(--line);padding:13px 6px}
+th{font-weight:550}
+th:first-child{text-align:left}
+thead th{font-size:13px;color:var(--muted);border:0}
+tr.current{background:var(--selected)}
+@media(max-width:600px){
+  #plot{height:140px;margin-left:38px}
+  .axis{left:-36px;font-size:11px}
+  #labels{margin-left:38px;font-size:11px}
+  .range{width:100%}
+  .range button{flex:1}
+  .step{width:100%;justify-content:space-between}
+  thead{position:absolute;clip-path:inset(100%);height:1px;overflow:hidden}
+  tbody,tr,th,td{display:block}
+  th{padding:12px 8px 6px}
+  td{border:0;padding:4px 8px;display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+  td:before{content:attr(data-label);color:var(--muted)}
+  tr{padding-bottom:10px}
+}
+</style>
+</head>
+<body>
+<aside aria-label="Repères de navigation">
+  <strong class="brand"><svg viewBox="0 0 36 38" aria-hidden="true"><path stroke-width="3" d="M18 2 33 11V27L18 36 3 27V11ZM3 11 18 20 33 11M18 20V36M11 7 26 16V31"/></svg>Beehive Vault</strong>
+  <div class="nav active"><svg viewBox="0 0 24 24"><path d="M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z"/></svg>Vue d’ensemble</div>
+  <div class="nav"><svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 1 0-4h14v4M2 5v14a2 2 0 0 0 2 2h16V7M21 12h-6v4h6z"/></svg>Comptes</div>
+  <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 7h17l-5-5M21 17H4l5 5"/></svg>Transactions</div>
+  <div class="house row"><b class="mark">FM</b>Foyer Martin</div>
+</aside>
+<main><div class="wrap">
+  <header class="top">
+    <button class="back" id="back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Vue d’ensemble</span></button>
+    <button id="theme" class="row"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg><span>Mode sombre</span></button>
+  </header>
+  <section id="home" hidden><h1 tabindex="-1">Vue d’ensemble</h1><p>Foyer Martin</p>
+    <div class="panel"><h2>Patrimoine actuel</h2><div class="metrics" id="overview"></div><button id="enter" class="back">Voir l’évolution →</button></div>
+  </section>
+  <section id="screen">
+    <h1 tabindex="-1">Évolution du patrimoine</h1><p>Foyer Martin · Montants en euros à la fin de chaque journée sélectionnée.</p>
+    <div id="message" class="panel" hidden><h2 tabindex="-1"></h2><p></p><button class="primary" id="retry">Réessayer</button></div>
+    <div id="period" class="row spread">
+      <div class="range" role="group" aria-label="Période">
+        <button id="week" aria-pressed="false">7 jours</button><button id="months" aria-pressed="true">6 mois</button>
+      </div>
+      <small id="dates"></small>
+    </div>
+    <div id="content"><div class="panel">
+      <div class="row spread"><h2>Valeurs à la date choisie</h2>
+        <div class="step"><button aria-label="Date précédente" id="prev">←</button><span id="date"></span><button aria-label="Date suivante" id="next">→</button></div>
+      </div>
+      <div class="metrics" id="values" aria-live="polite"></div>
+      <figure style="margin:0" id="chart">
+        <figcaption class="muted">Patrimoine net (€)</figcaption>
+        <div id="plot" aria-hidden="true"></div>
+        <div id="labels" aria-hidden="true"></div>
+        <input id="cursor" type="range" min="0" aria-label="Date consultée">
+      </figure>
+      <p class="note" role="status" id="notice"></p>
+      <div id="data"><div class="row spread"><h2 id="tableTitle">Détail par date</h2><small>Europe/Paris</small></div>
+      <table aria-labelledby="tableTitle"><thead><tr><th>Date</th><th>Actifs</th><th>Dettes</th><th>Patrimoine net</th></tr></thead><tbody></tbody></table></div>
+    </div></div>
+  </section>
+  <section id="detail" hidden></section>
+  <footer class="row" id="tools"><label for="state">Maquette · Données fictives</label>
+    <select id="state"><option value="ready">Vue normale</option><option value="missing">Toutes les dates inconnues</option><option value="zero">Zéros connus</option><option value="empty">Vue vide</option><option value="loading">Chargement</option><option value="error">Erreur</option></select>
+  </footer>
+</div></main>
+<script>
+const find = selector => document.querySelector(selector);
+const state = find('#state');
+function amount(value) {
+  if (value === null) return 'Indisponible';
+  return '<span class="' + (value.startsWith('−') ? 'negative' : '') + '">' + value + ' €</span>';
+}
+function metrics(net, assets, liabilities) {
+  return [net, assets, liabilities].map((value, i) => '<div><small>' +
+    ['Patrimoine net','Actifs','Dettes'][i] + '</small><b>' + amount(value) + '</b></div>').join('');
+}
+find('#overview').innerHTML = metrics('7 600,1234','12 100,1234','4 500,00');
+find('#theme').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  find('#theme span').textContent = dark ? 'Mode clair' : 'Mode sombre';
+};
+function show(id) {
+  for (const section of ['home','screen','detail']) find('#'+section).hidden = section !== id;
+  find('#tools').hidden = id !== 'screen';
+  find('#back').style.visibility = id === 'home' ? 'hidden' : 'visible';
+  find('#back span').textContent = id === 'detail' ? 'Par établissement' : 'Vue d’ensemble';
+  find('#'+id+' h1').focus();
+}
+find('#back').onclick = () => {
+  if (!find('#detail').hidden) return restoreContext();
+  show('home');
+  find('#enter').focus();
+};
+find('#enter').onclick = () => show('screen');
+const messages = {
+  error:['La consultation a échoué','Vérifiez votre connexion, puis réessayez.'],
+  loading:['Chargement en cours…','Récupération des données du foyer.'],
+  empty:['Aucune date à afficher','Choisissez une autre période.'],
+};
+function refresh() {
+  const message = messages[state.value];
+  find('#period').hidden = ['error','loading'].includes(state.value);
+  find('#message').hidden = !message;
+  find('#content').hidden = Boolean(message);
+  if (!message) return render();
+  find('#message').setAttribute('role',state.value === 'error' ? 'alert' : 'status');
+  find('#message h2').textContent = message[0];
+  find('#message p').textContent = message[1];
+  find('#retry').hidden = state.value !== 'error';
+}
+state.onchange = refresh;
+find('#retry').onclick = () => {
+  state.value = 'ready';
+  refresh();
+  find('#screen h1').focus();
+};
+// Each example contains the civil date, label, exact display strings and a fixed illustration height.
+const monthly = [
+  ['31 janv. 2026','Jan.',null,null,null,null],
+  ['28 févr. 2026','Fév.','−1 000,00','6 000,00','7 000,00',90],
+  ['31 mars 2026','Mars','0,00','6 500,00','6 500,00',80],
+  ['30 avr. 2026','Avr.','3 250,00','9 250,00','6 000,00',47.5],
+  ['31 mai 2026','Mai','2 750,00','8 250,00','5 500,00',52.5],
+  ['30 juin 2026','Juin','7 600,1234','12 100,1234','4 500,00',4]
+];
+const daily = [
+  ['24 juin 2026','24','3 200,00','8 700,00','5 500,00',48],
+  ['25 juin 2026','25','4 500,00','10 000,00','5 500,00',35],
+  ['26 juin 2026','26','3 900,00','9 400,00','5 500,00',41],
+  ['27 juin 2026','27','3 900,00','9 400,00','5 500,00',41],
+  ['28 juin 2026','28','6 500,00','11 000,00','4 500,00',15],
+  ['29 juin 2026','29','6 400,00','10 900,00','4 500,00',16],
+  monthly[5].slice()
+];
+daily[6][1] = '30';
+let series = monthly, points, index;
+const cursor = find('#cursor');
+function render() {
+  points = series.map(row => {
+    if (state.value === 'missing') return [...row.slice(0,2),null,null,null,null];
+    if (state.value === 'zero') return [...row.slice(0,2),'0,00','0,00','0,00',80];
+    return row;
+  });
+  const week = series === daily;
+  find('#week').setAttribute('aria-pressed',String(week));
+  find('#months').setAttribute('aria-pressed',String(!week));
+  find('#dates').textContent = week ? '24 – 30 juin 2026 · Par jour' : '1ᵉʳ janvier – 30 juin 2026 · Par mois';
+  cursor.max = points.length-1;
+  find('#labels').innerHTML = points.map(row => '<span>'+row[1]+'</span>').join('');
+  find('tbody').innerHTML = points.map(([date,,net,assets,debts]) =>
+    '<tr><th scope="row">'+date+'</th><td data-label="Actifs">'+amount(assets)+'</td><td data-label="Dettes">'+
+    amount(debts)+'</td><td data-label="Patrimoine net"><b>'+amount(net)+'</b></td></tr>').join('');
+  select(points.length-1);
+}
+function select(position) {
+  index = position;
+  const [date,,net,assets,debts,height] = points[index];
+  cursor.value = index;
+  cursor.setAttribute('aria-valuetext',date);
+  find('#date').textContent = date;
+  find('#values').innerHTML = metrics(net,assets,debts);
+  find('#prev').disabled = index === 0;
+  find('#next').disabled = index === points.length-1;
+  document.querySelectorAll('tbody tr').forEach((row,i) => row.classList.toggle('current',i === index));
+  const unknown = points.filter(row => row[2] === null).length;
+  find('#notice').textContent = unknown === points.length ? 'Aucune valeur disponible. Un compte sans rapprochement à chaque date.' :
+    unknown ? '31 janvier · Valeurs indisponibles pour cette date. Un compte sans rapprochement.' : 'Toutes les dates sont renseignées.';
+  const x = i => i*600/(points.length-1);
+  let path = '', connected = false;
+  points.forEach((point,i) => {
+    if (point[5] === null) { connected = false; return; }
+    path += (connected ? ' L' : ' M')+x(i)+' '+point[5];
+    connected = true;
+  });
+  const lines = [0,40,80,100];
+  find('#plot').innerHTML = lines.map((y,i) => '<span class="axis" style="top:'+y+'%">'+['8 000','4 000','0','−2 000'][i]+'</span>').join('') +
+    '<svg viewBox="0 0 600 100" preserveAspectRatio="none">' +
+    lines.map(y => '<line x2="600" y1="'+y+'" y2="'+y+'" stroke="'+(y === 80 ? 'var(--muted)' : 'var(--line)')+'"/>').join('') +
+    '<path d="'+path+'" stroke="var(--link)" stroke-width="3"/>' +
+    '<line x1="'+x(index)+'" x2="'+x(index)+'" y2="100" stroke="var(--muted)" stroke-dasharray="3 5"/></svg>' +
+    (height === null ? '' : '<span style="position:absolute;left:'+x(index)/6+'%;top:'+height+'%;transform:translate(-50%,-50%);border:2px solid var(--link);background:var(--accent);width:14px;height:14px;border-radius:50%"></span>');
+}
+function choose(next) {
+  series = next;
+  if (state.value === 'empty') state.value = 'ready';
+  refresh();
+}
+find('#week').onclick = () => choose(daily);
+find('#months').onclick = () => choose(monthly);
+find('#prev').onclick = () => select(index-1);
+find('#next').onclick = () => select(index+1);
+cursor.oninput = () => select(cursor.valueAsNumber);
+find('#plot').onclick = event => {
+  const box = event.currentTarget.getBoundingClientRect();
+  const fraction = Math.max(0,Math.min(1,(event.clientX-box.left)/box.width));
+  select(Math.round(fraction*(points.length-1)));
+};
+refresh();
+</script>
+</body>
+</html>

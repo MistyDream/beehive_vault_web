@@ -1,5 +1,5 @@
 import type { CategoryId } from '~/types/category';
-import type { CurrencyCode } from '~/types/household';
+import type { CurrencyCode, TimeZoneId } from '~/types/household';
 import type { DateString, DecimalString, MonthString } from '~/types/http';
 
 export interface NetWorthSummary {
@@ -7,6 +7,27 @@ export interface NetWorthSummary {
   assets: DecimalString;
   liabilities: DecimalString;
   netWorth: DecimalString;
+}
+
+export interface NetWorthHistoryQuery {
+  dateFrom: DateString;
+  dateTo: DateString;
+  granularity: 'day' | 'month';
+}
+
+export interface NetWorthHistoryPoint {
+  date: DateString;
+  missingAccountCount: number;
+  assets: DecimalString | null;
+  liabilities: DecimalString | null;
+  netWorth: DecimalString | null;
+}
+
+export interface NetWorthHistory extends NetWorthHistoryQuery {
+  currency: CurrencyCode;
+  timezone: TimeZoneId;
+  complete: boolean;
+  points: NetWorthHistoryPoint[];
 }
 
 export interface MonthlyFlowCategory {

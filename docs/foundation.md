@@ -16,6 +16,7 @@ Les pages, types, stores, composables et composants propres aux anciens portefeu
 - [ADR-0002](adr/0002-preserve-decimal-strings.md) : les montants restent des chaînes décimales exactes à la frontière HTTP ;
 - [ADR-0003](adr/0003-active-household-context.md) : le client résout et mémorise le foyer actif sans l'ajouter à toutes les URL de page.
 - [ADR-0004](adr/0004-organize-components-by-responsibility.md) : les composants migrés sont organisés par responsabilité technique ou domaine métier plutôt que selon Atomic Design.
+- L’[ADR-0005](adr/0005-use-apache-echarts.md) retient Apache ECharts avec Vue ECharts et le rendu SVG par défaut pour les nouveaux graphiques, à partir de l’[historique du patrimoine](net-worth-history.md).
 
 ## Stabiliser les prérequis API
 
