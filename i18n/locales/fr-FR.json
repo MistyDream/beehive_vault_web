@@ -591,6 +591,33 @@
       "error": "Le compte n’a pas pu être restauré. Vérifiez votre connexion, puis réessayez."
     }
   },
+  "history": {
+    "open": "Voir l’évolution",
+    "title": "Évolution du patrimoine",
+    "description": "Montants en fin de journée pour chaque date.",
+    "period": "Période",
+    "day": "7 jours",
+    "month": "6 mois",
+    "step": {
+      "day": "Par jour",
+      "month": "Par mois"
+    },
+    "selection": "Valeurs à la date choisie",
+    "previous": "Date précédente",
+    "next": "Date suivante",
+    "cursor": "Date consultée",
+    "details": "Détail par date",
+    "date": "Date",
+    "unavailable": "Indisponible",
+    "missing": "1 compte sans rapprochement | {count} comptes sans rapprochement",
+    "incomplete": "À certaines dates, il manque un rapprochement pour au moins un compte. La courbe s’interrompt à ces dates.",
+    "unknown": "Aucune valeur disponible. Il manque des rapprochements à chaque date. Choisissez une autre période.",
+    "empty": "Aucune date à afficher. Choisissez une autre période.",
+    "loading": "Chargement de l’historique du patrimoine…",
+    "invalid_period": "Cette période est indisponible. Choisissez une autre période ou réessayez.",
+    "no_household": "Ce foyer est introuvable. Vérifiez le foyer sélectionné.",
+    "error": "Impossible de charger l’historique du patrimoine. Vérifiez votre connexion, puis réessayez."
+  },
   "overview": {
     "title": "Vue d’ensemble",
     "today": "Aujourd’hui",

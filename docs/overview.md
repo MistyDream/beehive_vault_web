@@ -34,9 +34,9 @@ appartiennent aux écrans fonctionnels concernés.
 Le patrimoine net constitue l'information principale. Il est accompagné des
 totaux d'actifs et de dettes afin d'expliquer immédiatement sa composition.
 
-La page n'affiche pas encore de variation ni de courbe historique. Ces éléments
-seront ajoutés lorsque l'API pourra reconstruire une évolution fiable du
-patrimoine.
+Le lien « Voir l’évolution » sous ces montants ouvre l’[historique du
+patrimoine](net-worth-history.md) du foyer actif. La courbe et le détail par
+date se consultent sur cette page dédiée.
 
 ### Composition du patrimoine
 
