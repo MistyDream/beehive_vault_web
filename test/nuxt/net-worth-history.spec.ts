@@ -283,8 +283,11 @@ describe('net worth history', () => {
       expect(wrapper.get('[role="alert"]').text()).toContain('période'),
     );
     expect(wrapper.text()).not.toContain('Private diagnostic');
+    const retryButton = wrapper.get<HTMLButtonElement>('[role="alert"] button');
+    retryButton.element.focus();
+    expect(document.activeElement).toBe(retryButton.element);
     failure = undefined;
-    await wrapper.get('[role="alert"] button').trigger('click');
+    await retryButton.trigger('click');
     await vi.waitFor(() => expect(wrapper.find(selection).exists()).toBe(true));
     expect(requests).toEqual([requests[0], requests[0]]);
     expect(document.activeElement).toBe(wrapper.get('h1').element);
