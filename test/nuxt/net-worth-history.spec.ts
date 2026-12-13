@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
 import App from '~/app.vue';
+import { ACTIVE_HOUSEHOLD_STORAGE_KEY } from '~/constants/household';
 import type { NetWorthHistoryPoint } from '~/types/report';
 
 const { global: i18n } = createI18n({
@@ -30,6 +31,8 @@ const household = {
   updatedAt: '2025-01-01T00:00:00Z',
 };
 const base = '/api/households/personal';
+const emptyHousehold = { ...household, id: 'empty', name: 'Empty household' };
+const emptyBase = '/api/households/empty';
 const path = '/net-worth/history';
 const selection = '[data-testid="history-selection"]';
 const cursor = 'input[type="range"]';
@@ -54,24 +57,46 @@ const negative = {
   netWorth: '-199.8766',
   missingAccountCount: 0,
 };
+const monthlyDates = [
+  '2025-10-31',
+  '2025-11-30',
+  '2025-12-31',
+  '2026-01-31',
+  '2026-02-28',
+  '2026-03-30',
+];
+let households = [household];
 let points: NetWorthHistoryPoint[];
 let barrier: Promise<void> | undefined;
 let failure: 422 | 503 | undefined;
 const requests: ReturnType<typeof getQuery>[] = [];
 
-registerEndpoint('/api/households', () => [household]);
-registerEndpoint(`${base}/summary`, () => ({ ...zero, currency: 'EUR' }));
-registerEndpoint(`${base}/accounts`, () => ({
-  items: [],
-  totals: { daily: '0', savings: '0', liabilities: '0' },
-}));
-registerEndpoint(`${base}/monthly-flows/2026-03`, () => ({
-  month: '2026-03',
-  currency: 'EUR',
-  income: { total: '0', categories: [] },
-  expenses: { total: '0', categories: [] },
-  netFlow: '0',
-}));
+registerEndpoint('/api/households', () => households);
+for (const scope of [base, emptyBase]) {
+  registerEndpoint(`${scope}/summary`, () => ({ ...zero, currency: 'EUR' }));
+  registerEndpoint(`${scope}/accounts`, () => ({
+    items: [],
+    totals: { daily: '0', savings: '0', liabilities: '0' },
+  }));
+  registerEndpoint(`${scope}/monthly-flows/2026-03`, () => ({
+    month: '2026-03',
+    currency: 'EUR',
+    income: { total: '0', categories: [] },
+    expenses: { total: '0', categories: [] },
+    netFlow: '0',
+  }));
+}
+registerEndpoint(emptyBase + path, (event) => {
+  const query = getQuery(event);
+  requests.push(query);
+  return {
+    ...query,
+    currency: 'EUR',
+    timezone: emptyHousehold.timezone,
+    complete: true,
+    points: monthlyDates.map((date) => ({ ...zero, date })),
+  };
+});
 
 registerEndpoint(base + path, async (event) => {
   const query = getQuery(event);
@@ -116,6 +141,8 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
 });
 afterEach(() => {
+  households = [household];
+  localStorage.removeItem(ACTIVE_HOUSEHOLD_STORAGE_KEY);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -308,6 +335,63 @@ describe('net worth history', () => {
     await vi.waitFor(() => expect(wrapper.find(selection).exists()).toBe(true));
     expect(requests[2]).toEqual(requests[1]);
     expect(wrapper.get('[aria-pressed="true"]').text()).toBe('7 jours');
+  });
+
+  it('shows known zeros after switching from incomplete history to a household without accounts', async () => {
+    households = [emptyHousehold, household];
+    points = monthlyDates.map((date) => ({
+      ...(date === zero.date ? negative : missing),
+      date,
+    }));
+    const wrapper = await openPage('/');
+    const router = useRouter();
+    const link = `a[href="${path}"]`;
+    const choices = '.household-selection-screen__choice';
+    await vi.waitFor(() => expect(wrapper.findAll(choices)).toHaveLength(2));
+    await wrapper.get(`li:last-child ${choices}`).trigger('click');
+    await vi.waitFor(() => expect(wrapper.find(link).exists()).toBe(true));
+    await router.push(wrapper.get(link).attributes('href'));
+    const incomplete = '[data-testid="history-incomplete"]';
+    await vi.waitFor(() =>
+      expect(wrapper.find(incomplete).exists()).toBe(true),
+    );
+    await wrapper.get(cursor).setValue('1');
+    expect(wrapper.get(selection).text()).toContain('Indisponible');
+
+    await wrapper.get('.household-menu__trigger').trigger('click');
+    const change = document.querySelector<HTMLElement>('[role="menuitem"]');
+    expect(change?.textContent).toContain('Changer de foyer');
+    change?.click();
+    await nextTick();
+    const choice = wrapper.get(choices);
+    expect(choice.text()).toContain(emptyHousehold.name);
+    await choice.trigger('click');
+
+    await vi.waitFor(() => expect(wrapper.find(link).exists()).toBe(true));
+    expect(wrapper.get('.household-menu__trigger').text()).toContain(
+      emptyHousehold.name,
+    );
+    expect(router.currentRoute.value.path).toBe('/');
+    expect(requests).toHaveLength(1);
+    await router.push(wrapper.get(link).attributes('href'));
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(6));
+    expect(requests).toEqual([requests[0], requests[0]]);
+    const rows = wrapper.findAll('tbody tr');
+    expect(rows.map((row) => row.attributes('data-date'))).toEqual(
+      monthlyDates,
+    );
+    expect(wrapper.get(selection).attributes('data-date')).toBe(zero.date);
+    expect(wrapper.find(incomplete).exists()).toBe(false);
+    for (const region of [...rows, wrapper.get(selection)]) {
+      for (const field of ['assets', 'liabilities', 'netWorth']) {
+        expect(region.get(`[data-amount="${field}"]`).text()).toBe('0,00 €');
+      }
+    }
+    await vi.waitFor(() =>
+      expect(wrapper.get('[role="tooltip"]').text()).toContain('0,00 €'),
+    );
+    const chart = wrapper.getComponent({ name: 'Echarts' });
+    expect(chart.props('option').series[0].data).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it('ignores a late response from a previous household', async () => {

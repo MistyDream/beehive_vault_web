@@ -88,6 +88,35 @@ describe('HouseholdSelectionScreen', () => {
     expect(navigateTo).toHaveBeenCalledWith('/en/');
   });
 
+  it('keeps the previous household if navigation to the overview is aborted', async () => {
+    let abort!: () => void;
+    navigateTo.mockReturnValueOnce(
+      new Promise<false>((resolve) => {
+        abort = () => resolve(false);
+      }),
+    );
+    const wrapper = await mountSuspended(HouseholdSelectionScreen, {
+      props: { households, cancelable: true },
+      attachTo: document.body,
+    });
+    const panel = wrapper.get('.household-selection-screen__panel');
+    const choice = wrapper.get<HTMLButtonElement>(
+      '.household-selection-screen__choice',
+    );
+    choice.element.focus();
+    await choice.trigger('click');
+    expect(activate).not.toHaveBeenCalled();
+    expect(panel.element.hasAttribute('inert')).toBe(true);
+
+    choice.element.blur();
+    abort();
+    await flushPromises();
+    expect(activate).not.toHaveBeenCalled();
+    expect(wrapper.emitted('selected')).toBeUndefined();
+    expect(panel.element.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(choice.element);
+  });
+
   it('requests creation of another household', async () => {
     const wrapper = await mountSuspended(HouseholdSelectionScreen, {
       props: { households },
