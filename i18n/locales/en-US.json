@@ -591,6 +591,33 @@
       "error": "The account could not be restored. Check your connection and try again."
     }
   },
+  "history": {
+    "open": "View history",
+    "title": "Net worth history",
+    "description": "Closing balances for each date.",
+    "period": "Period",
+    "day": "7 days",
+    "month": "6 months",
+    "step": {
+      "day": "Daily",
+      "month": "Monthly"
+    },
+    "selection": "Values on the selected date",
+    "previous": "Previous date",
+    "next": "Next date",
+    "cursor": "Selected date",
+    "details": "Details by date",
+    "date": "Date",
+    "unavailable": "Unavailable",
+    "missing": "1 unreconciled account | {count} unreconciled accounts",
+    "incomplete": "At least one account has no reconciliation on some dates. The line breaks on those dates.",
+    "unknown": "No values available. Reconciliations are missing on every date. Choose another period.",
+    "empty": "No dates to display. Choose another period.",
+    "loading": "Loading net worth history…",
+    "invalid_period": "This period is unavailable. Choose another period or try again.",
+    "no_household": "Household not found. Check the selected household.",
+    "error": "Unable to load net worth history. Check your connection and try again."
+  },
   "overview": {
     "title": "Overview",
     "today": "Today",

@@ -105,7 +105,9 @@ Le lien d'évitement vers le contenu principal, les états de focus visibles, la
 
 ### À retirer ou différer
 
-`highcharts`, `highcharts-vue` et `nuxt-charts` ne doivent pas être chargés dans le nouveau socle. Deux solutions de graphiques coexistent actuellement alors qu'aucun contrat de données historiques n'est encore défini, et l'accessibilité de Highcharts est explicitement désactivée dans le plugin existant. Une seule solution sera choisie au moment où un graphique utile aura été conçu.
+`highcharts`, `highcharts-vue` et `nuxt-charts` restent exclus du nouveau socle. Dans la version historique, deux solutions coexistaient et le plugin Highcharts désactivait l’accessibilité. L’audit avait reporté le choix d’une bibliothèque commune jusqu’à la définition du premier besoin graphique et de son contrat de données.
+
+Le 13 décembre 2026, l’[ADR-0005](adr/0005-use-apache-echarts.md) a retenu Apache ECharts et Vue ECharts avec rendu SVG par défaut pour les nouveaux graphiques. L’historique du patrimoine introduit cette intégration. Le Sankey existant du rapport mensuel conserve son rendu SVG actuel.
 
 ## Primitives cibles
 
