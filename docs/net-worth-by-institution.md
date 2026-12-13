@@ -32,3 +32,5 @@ Le scénario navigateur `net-worth-by-institution` prépare deux entrées de cat
 5. Basculer vers le foyer vide. Vérifier « Aucun compte actif », la disparition des sections et celle du lien du prêt.
 
 Compléter par des tests ciblés sur une panne du catalogue, un identifiant inconnu, un compte archivé, une carte créditrice, deux comptes homonymes, un ancien foyer qui répond tardivement et la disparition du compte au retour. Vérifier le défilement restauré, les libellés longs et le focus visible à 320 px dans les deux thèmes.
+
+À 320 × 640 px, ouvrir au clavier le dernier compte d’un établissement qui en contient au moins neuf. Le renommer pour qu’il passe en tête du même groupe, puis revenir avec le navigateur. Après la transition et le chargement, vérifier que le lien renommé a le focus et reste visible au-dessus de la barre mobile. Répéter en déplaçant le compte en fin de liste, puis sans modifier son nom pour vérifier que la position est conservée lorsque le lien reste visible.

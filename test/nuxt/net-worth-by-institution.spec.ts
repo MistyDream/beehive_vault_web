@@ -11,7 +11,8 @@ import { createI18n } from 'vue-i18n';
 import App from '~/app.vue';
 import AccountEditForm from '~/components/accounts/AccountEditForm.vue';
 import type { UpdateAccountRequest } from '~/types/account';
-import type { NetWorthByInstitution } from '~/types/report';
+import type { NetWorthAccount, NetWorthByInstitution } from '~/types/report';
+import { resizeViewport } from './viewport';
 
 const { global: i18n } = createI18n({
   legacy: false,
@@ -39,13 +40,13 @@ const catalog = [
   { id: 'b', name: 'Canal Bank' },
   { id: 'a', name: 'Park Bank' },
 ];
-const loan = {
+const loan: NetWorthAccount = {
   id: 'loan',
   name: 'Home loan',
   kind: 'loan',
   calculatedBalance: '1500.5000',
   economicBalance: '-1500.5000',
-} as const;
+};
 const initial: NetWorthByInstitution = {
   currency: 'EUR',
   groups: [
@@ -146,6 +147,7 @@ registerEndpoint(base + '/accounts/loan', {
   method: 'PATCH',
   handler: async (event) => {
     const request = await readBody<UpdateAccountRequest>(event);
+    if (request.name) loanDetail.name = request.name;
     if (request.institutionId) loanDetail.institutionId = request.institutionId;
     return loanDetail;
   },
@@ -172,6 +174,7 @@ beforeEach(async () => {
   await useRouter().push('/');
   clearNuxtData();
   report = structuredClone(initial);
+  loanDetail.name = loan.name;
   loanDetail.institutionId = 'b';
   failure = undefined;
   barrier = undefined;
@@ -191,14 +194,14 @@ async function openReport() {
   return wrapper;
 }
 
-async function openLoan() {
+async function openLoan(scroll = 480) {
   const wrapper = await openReport();
   await wrapper.get('#group-a').trigger('click');
   await wrapper.get('#group-b').trigger('click');
   await wrapper.get('#group-unassigned').trigger('click');
   expect(wrapper.get('#group-a').attributes('aria-expanded')).toBe('false');
   const origin = wrapper.get('a[href="/accounts/loan"]');
-  window.scrollTo(0, 480);
+  window.scrollTo(0, scroll);
   await origin.trigger('click');
   await useRouter().push(origin.attributes('href'));
   await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe(loan.name));
@@ -377,6 +380,50 @@ describe('net worth by institution', () => {
     expect(link.element.closest('[hidden]')).toBeNull();
     expect(document.activeElement).toBe(link.element);
     expect(wrapper.get('#group-b').attributes('aria-expanded')).toBe('true');
+  });
+
+  it('reveals a renamed loan sorted to the top of the same institution on Back', async () => {
+    resizeViewport(320, 640);
+    const accounts = report.groups[1]!.accounts;
+    const reserve = accounts.pop()!;
+    accounts.unshift({ ...reserve, name: 'Growth fund' });
+    for (let index = 7; index > 0; index--) {
+      accounts.unshift({
+        id: `fund-${index}`,
+        name: `Fund ${index}`,
+        kind: 'savings',
+        calculatedBalance: '0',
+        economicBalance: '0',
+      });
+    }
+    const wrapper = await openLoan(1500);
+    await wrapper.get('.account-detail__edit').trigger('click');
+    const form = wrapper.getComponent(AccountEditForm);
+    await form.get('#account-edit-name').setValue('Car loan');
+    await form.trigger('submit');
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Car loan'));
+    accounts.pop();
+    accounts.unshift({ ...loan, name: loanDetail.name });
+
+    const router = useRouter();
+    const detail = router.currentRoute.value;
+    const restore = vi.spyOn(window, 'scrollTo');
+    const reveal = vi.spyOn(HTMLAnchorElement.prototype, 'scrollIntoView');
+    router.back();
+    await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(3));
+    const first = wrapper.get('#accounts-b a');
+    expect(first.text()).toContain('Car loan');
+    expect(document.activeElement).toBe(first.element);
+    expect(restore).toHaveBeenCalledWith(0, 1500);
+    expect(reveal).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(reveal.mock.contexts).toContain(first.element);
+    expect(restore).toHaveBeenCalledBefore(reveal);
+    expect(
+      router.options.scrollBehavior!(router.currentRoute.value, detail, {
+        left: 0,
+        top: 1500,
+      }),
+    ).toBe(false);
   });
 
   it('restores the same report entry on Back, Forward and Back again', async () => {

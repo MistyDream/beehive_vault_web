@@ -208,6 +208,8 @@ onMounted(() => {
   }
   link.focus({ preventScroll: true });
   if (typeof saved.scroll === 'number') window.scrollTo(0, saved.scroll);
+  // A rename can move the row. Respect the focused link's mobile scroll margin.
+  link.scrollIntoView({ block: 'nearest' });
 });
 </script>
 

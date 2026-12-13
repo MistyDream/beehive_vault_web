@@ -55,6 +55,11 @@ import type { HouseholdId } from '~/types/household';
 import type { Institution } from '~/types/institution';
 import type { NetWorthByInstitution } from '~/types/report';
 
+definePageMeta({
+  // Nuxt's post-transition scroll would overwrite the refetched account's position.
+  scrollToTop: () => !useRouter().options.history.state.wealthReturn,
+});
+
 const { t } = useI18n();
 const localePath = useLocalePath();
 const { activeHousehold } = useActiveHousehold();
@@ -72,7 +77,7 @@ const data = shallowRef<{
 }>();
 
 onMounted(() => {
-  title.value?.focus({ preventScroll: true });
+  title.value?.focus({ preventScroll: !history.state.wealthReturn });
   attempt.value++;
 });
 
