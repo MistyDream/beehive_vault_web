@@ -37,6 +37,10 @@ La structure et le wireframe du [foyer actif](active-household.md) sont égaleme
 Les parcours des [comptes](accounts.md), des [transactions](transactions.md) et du [rapport mensuel](monthly-report.md) disposent également de wireframes validés provisoirement.
 Les [règles transversales](cross-cutting-rules.md) harmonisent les états, le contenu financier, le responsive et l'accessibilité. La phase de conception fournit désormais un socle suffisant pour commencer la reconstruction ; les référentiels encore planifiés seront précisés avant leur tranche d'implémentation.
 
+## Session — proposition à valider
+
+Les [parcours de session](session.md) et leur [maquette interactive](wireframes/session.html) décrivent la connexion, la reprise du foyer actif, l’expiration et la déconnexion selon la proposition API #15. Ils précèdent l’implémentation.
+
 ## Import CSV — parcours validé
 
 Le [parcours d’import CSV](csv-import.md) et sa [maquette interactive](wireframes/csv-import.html) couvrent le compte, le fichier, la configuration, la sélection, la confirmation et les reprises sur ordinateur et mobile. Le parcours et les autres choix ont été validés par l’utilisateur le 11 novembre 2026, avec une demande de clarification du vocabulaire du type de mouvement, désormais ajusté. Cette référence guide Web #10 et Web #11 ; les mots exacts de l’ajustement n’ont pas reçu d’approbation distincte avant présentation. Ce livrable n’implémente aucune fonctionnalité Web.
