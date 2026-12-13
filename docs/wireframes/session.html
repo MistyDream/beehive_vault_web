@@ -114,7 +114,13 @@
 
     <template id="home">
       <h1 tabindex="-1">Vue d’ensemble</h1>
-      <button id="add" class="primary">Ajouter une transaction</button>
+    </template>
+
+    <template id="transactions">
+      <header>
+        <h1 tabindex="-1">Transactions</h1>
+        <button id="add" class="primary">Ajouter une transaction</button>
+      </header>
     </template>
 
     <template id="entry">
@@ -127,6 +133,7 @@
 
     <template id="navigation">
       <div class="navigation">
+        <button id="openTransactions" hidden>Transactions</button>
         <button id="menu" aria-expanded="false" aria-controls="actions">
           <span class="desktop">Foyer · <span class="household"></span></span>
           <span class="mobile">Plus</span>

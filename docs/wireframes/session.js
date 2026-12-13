@@ -7,7 +7,10 @@ let timer;
 function show(id, setup) {
   clearTimeout(timer);
   stage.replaceChildren(copy(id));
-  stage.classList.toggle('private', id === 'home' || id === 'entry');
+  stage.classList.toggle(
+    'private',
+    ['home', 'transactions', 'entry'].includes(id),
+  );
   setup?.();
   find('h1').focus();
 }
@@ -122,14 +125,8 @@ function creation(additional) {
   });
 }
 
-function workspace(name, title = 'Vue d’ensemble', editing = false) {
-  show(editing ? 'entry' : 'home', () => {
-    if (editing) {
-      find('#cancel').onclick = () => workspace(name, title);
-    } else {
-      find('h1').textContent = title;
-      find('#add').onclick = () => workspace(name, title, true);
-    }
+function workspace(name, page = 'home') {
+  show(page, () => {
     const label = document.createElement('p');
     label.id = 'activeHousehold';
     label.textContent = name;
@@ -138,6 +135,15 @@ function workspace(name, title = 'Vue d’ensemble', editing = false) {
     find('h1').setAttribute('aria-describedby', label.id);
     stage.append(copy('navigation'));
     find('.household').textContent = name;
+    const transactions = () => workspace(name, 'transactions');
+    if (page === 'home') {
+      find('#openTransactions').hidden = false;
+      find('#openTransactions').onclick = transactions;
+    } else if (page === 'transactions') {
+      find('#add').onclick = () => workspace(name, 'entry');
+    } else {
+      find('#cancel').onclick = transactions;
+    }
     const menu = find('#menu');
     const actions = find('#actions');
     addExit(actions);
@@ -167,7 +173,7 @@ function interrupt(title, reason, retry, label = 'Réessayer') {
 const start = () => check(() => access());
 const scenarios = {
   start,
-  return: () => check(() => list(() => workspace('Home', 'Transactions'))),
+  return: () => check(() => list(() => workspace('Home', 'transactions'))),
   resume: () => check(() => list(() => workspace('Cabin'))),
   sessionError: () =>
     interrupt(

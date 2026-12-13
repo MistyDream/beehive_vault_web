@@ -55,6 +55,7 @@ function login(user: string, password = 'demo') {
 function startDraft() {
   login('alice');
   expect(element('screen').textContent).toContain('Home');
+  element('openTransactions').click();
   element('add').click();
   doc.querySelector<HTMLInputElement>('#draft')!.value = 'Private draft';
 }
@@ -89,10 +90,24 @@ it('resumes a protected page, a preference or first household creation', () => {
   expect(element('screen').textContent).toContain('premier compte');
 });
 
-it('describes the focused heading with the household on overview and entry', () => {
+it('offers creation only in Transactions and keeps the household on each focused heading', () => {
   login('alice');
+  expect(doc.querySelector('h1')?.textContent).toBe('Vue d’ensemble');
   expectHouseholdDescription('Home');
+  expect(doc.getElementById('add')).toBeNull();
+  expect(element('openTransactions').textContent).toBe('Transactions');
+  element('openTransactions').click();
+  expect(doc.querySelector('h1')?.textContent).toBe('Transactions');
+  expectHouseholdDescription('Home');
+  expect(doc.querySelector('header #add')?.textContent).toBe(
+    'Ajouter une transaction',
+  );
   element('add').click();
+  expect(doc.querySelector('h1')?.textContent).toBe('Ajouter une transaction');
+  expectHouseholdDescription('Home');
+  element('cancel').click();
+  expect(doc.querySelector('h1')?.textContent).toBe('Transactions');
+  expect(doc.getElementById('draft')).toBeNull();
   expectHouseholdDescription('Home');
 });
 
@@ -107,12 +122,18 @@ it('removes the draft before another person selects a household', () => {
   element('garden').click();
   expect(element('screen').textContent).toContain('Garden');
   expectHouseholdDescription('Garden');
+  expect(doc.getElementById('add')).toBeNull();
+  element('openTransactions').click();
+  expectHouseholdDescription('Garden');
+  element('add').click();
+  expect(element('draft')).toHaveProperty('value', '');
 });
 
 it('starts with an empty draft even for the same person', () => {
   startDraft();
   scenario('expired');
   login('alice');
+  element('openTransactions').click();
   element('add').click();
   expect(element('draft')).toHaveProperty('value', '');
 });
