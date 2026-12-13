@@ -29,6 +29,8 @@ import {
   TransactionListItem,
 } from '#components';
 import App from '~/app.vue';
+import TransactionDetail from '~/pages/transactions/[operationType]/[operationId].vue';
+import type { TransactionOperation } from '~/types/transaction';
 import { resizeViewport, screens } from './viewport';
 
 const { global: i18n } = createI18n({
@@ -60,6 +62,7 @@ beforeAll(async () => {
     HouseholdSelectionScreen,
     MobileMoreMenu,
     MonthlyFlowSankey,
+    TransactionDetail,
     TransactionListItem,
   ]) {
     const { __file: filename, __scopeId: id } = component as unknown as {
@@ -98,15 +101,28 @@ const account = {
   calculatedBalance: `-${amount}`,
   archivedAt: null,
 };
-const operation = {
+const operation: TransactionOperation = {
   operationType: 'transaction',
   id: 'purchase',
-  account,
+  householdId: household.id,
+  account: {
+    id: account.id,
+    name: account.name,
+    kind: 'checking',
+    archived: false,
+  },
   label: 'Store'.repeat(100),
   bookingDate: '2026-01-10',
   nature: 'expense',
+  amount,
+  effect: 'standard',
   economicAmount: `-${amount}`,
   accountAmount: `-${amount}`,
+  category: null,
+  origin: 'import',
+  note: null,
+  createdAt: '2026-01-10T12:00:00Z',
+  updatedAt: '2026-01-10T12:00:00Z',
 };
 registerEndpoint('/api/households', () => [household]);
 registerEndpoint('/api/institutions', () => []);
@@ -123,10 +139,11 @@ registerEndpoint(`${base}/transactions`, () => ({
   page: 1,
   limit: 50,
 }));
+registerEndpoint(`${base}/transactions/${operation.id}`, () => operation);
 registerEndpoint(`${base}/summary`, () => ({
   currency: 'EUR',
-  assets: account.calculatedBalance,
-  liabilities: '0',
+  assets: '0',
+  liabilities: amount,
   netWorth: account.calculatedBalance,
 }));
 registerEndpoint(`${base}/monthly-flows/2026-01`, () => ({
@@ -208,6 +225,9 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   );
   expect(style('.account-composition__details small').display).toBe('block');
   const signedAmount = '-9 876 543 210,12 €';
+  expect(
+    wrapper.findAll('.net-worth-summary dd').map((value) => value.text()),
+  ).toEqual([signedAmount, '0,00 €', '9 876 543 210,12 €']);
   expect(wrapper.get('.account-composition__amount').text()).toContain(
     signedAmount,
   );
@@ -233,6 +253,20 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     signedAmount,
   );
   expect(style('.transaction-row__amount').overflowWrap).toBe('anywhere');
+  await follow('.transaction-row', '.transaction-detail__fields');
+  expect(wrapper.get('.transaction-detail h1').text()).toBe(operation.label);
+  expect(wrapper.get('.transaction-detail__panel').text()).toContain(
+    signedAmount,
+  );
+  expect(style('.transaction-detail h1').overflowWrap).toBe('anywhere');
+  expect(style('.transaction-detail').gridTemplateColumns).toContain(
+    'minmax(0, 1fr)',
+  );
+  expect(wrapper.get('.transaction-detail__fields a').text()).toBe(
+    account.name,
+  );
+  expect(style('.transaction-detail__fields').overflowWrap).toBe('anywhere');
+  await follow('.transaction-back', '.transaction-row');
   await follow('a[href="/transactions/import"]', '#csv-accountId');
   expect(style('.bh-form-field').minWidth).toBe('0px');
   await follow(`${nav} a[href="/"]`, '.current-month-summary__report-link');
@@ -248,6 +282,38 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     nature: 'expense',
     uncategorized: 'true',
   });
+});
+
+it.each([
+  { width: 390, height: 844, target: '.bh-mobile-navigation__more' },
+  { width: 1440, height: 900, target: '.household-menu__trigger' },
+])('restores menu focus on Escape at $width px', async (screen) => {
+  const { width, height, target } = screen;
+  const resize = resizeViewport(390, 844);
+  const wrapper = await mountSuspended(App, {
+    route: '/transactions',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('.transaction-row').exists()).toBe(true),
+  );
+  const more = wrapper.get<HTMLButtonElement>('.bh-mobile-navigation__more');
+  more.element.focus();
+  await more.trigger('click');
+  const close = document.querySelector<HTMLButtonElement>('.bh-modal__close')!;
+  close.focus();
+  resize(width, height);
+  const mobile = width < 1024;
+  expect(style('.bh-mobile-navigation').display).toBe(
+    mobile ? 'block' : 'none',
+  );
+  expect(style('.bh-desktop-sidebar').display).toBe(mobile ? 'none' : 'flex');
+  close.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  await nextTick();
+  expect(more.attributes('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(wrapper.get(target).element);
 });
 
 it('returns from a diagram source to the matching row after narrowing', async () => {

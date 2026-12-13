@@ -462,11 +462,12 @@ async function deleteOperation() {
 
 <style lang="css" scoped>
 .transaction-detail {
-  @apply mx-auto grid w-full max-w-4xl gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8;
+  @apply mx-auto grid w-full max-w-4xl grid-cols-1 gap-5 px-4 py-6 sm:px-6 lg:gap-6 lg:px-8 lg:py-8;
 }
 
 .transaction-detail h1 {
-  @apply break-words font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  overflow-wrap: anywhere;
 }
 
 .transaction-detail h2,
@@ -493,7 +494,8 @@ async function deleteOperation() {
 }
 
 .transaction-detail__fields {
-  @apply grid w-full grid-cols-1 items-baseline gap-4 break-words sm:grid-cols-2;
+  @apply grid w-full grid-cols-1 items-baseline gap-4 sm:grid-cols-2;
+  overflow-wrap: anywhere;
 }
 
 .transaction-detail dd {

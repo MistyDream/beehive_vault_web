@@ -13,6 +13,7 @@
       <template #footer>
         <HouseholdMenu
           v-if="!!activeHousehold"
+          ref="householdMenu"
           :household="activeHousehold"
           :is-dark="isDark"
           @change="startSelection"
@@ -37,6 +38,7 @@
       v-model="isMobileMoreOpen"
       :household="activeHousehold"
       :is-dark="isDark"
+      @dismiss="restoreDesktopMenuFocus"
       @change="startSelection"
       @create="startCreation"
       @toggle-theme="toggleTheme"
@@ -47,6 +49,7 @@
 
 <script setup lang="ts">
 import {
+  type HouseholdMenu,
   LucideArrowLeftRight,
   LucideLayoutDashboard,
   LucideMenu,
@@ -61,6 +64,15 @@ const { activeHousehold, startCreation, startSelection } = useActiveHousehold();
 const { isDark, toggle: toggleTheme } = useTheme();
 
 const isMobileMoreOpen = ref(false);
+const householdMenu = ref<InstanceType<typeof HouseholdMenu>>();
+
+async function restoreDesktopMenuFocus() {
+  // Wait for the modal to release focus before replacing the hidden mobile trigger.
+  await nextTick();
+  if (window.matchMedia('(min-width: 1024px)').matches) {
+    householdMenu.value?.focusTrigger();
+  }
+}
 
 const desktopNavigationItems = computed<NavigationItem[]>(() => [
   {
