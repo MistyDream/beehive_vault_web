@@ -131,9 +131,11 @@ function workspace(name, title = 'Vue d’ensemble', editing = false) {
       find('#add').onclick = () => workspace(name, title, true);
     }
     const label = document.createElement('p');
+    label.id = 'activeHousehold';
     label.textContent = name;
     label.className = 'context';
     stage.prepend(label);
+    find('h1').setAttribute('aria-describedby', label.id);
     stage.append(copy('navigation'));
     find('.household').textContent = name;
     const menu = find('#menu');

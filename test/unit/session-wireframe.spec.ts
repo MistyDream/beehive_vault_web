@@ -28,11 +28,15 @@ function element(id: string) {
   return node;
 }
 
-function scenario(value: string) {
+function applyScenario(value: string) {
   const select = doc.querySelector('select')!;
   select.value = value;
   expect(select.value).toBe(value);
   element('apply').click();
+}
+
+function scenario(value: string) {
+  applyScenario(value);
   vi.runAllTimers();
   expect(doc.activeElement).toBe(doc.querySelector('h1'));
 }
@@ -53,6 +57,13 @@ function startDraft() {
   expect(element('screen').textContent).toContain('Home');
   element('add').click();
   doc.querySelector<HTMLInputElement>('#draft')!.value = 'Private draft';
+}
+
+function expectHouseholdDescription(name: string) {
+  const heading = doc.querySelector('h1')!;
+  expect(doc.activeElement).toBe(heading);
+  expect(heading.getAttribute('aria-describedby')).toBe('activeHousehold');
+  expect(element('activeHousehold').textContent).toBe(name);
 }
 
 it('focuses errors without disclosing whether a login exists', () => {
@@ -78,6 +89,13 @@ it('resumes a protected page, a preference or first household creation', () => {
   expect(element('screen').textContent).toContain('premier compte');
 });
 
+it('describes the focused heading with the household on overview and entry', () => {
+  login('alice');
+  expectHouseholdDescription('Home');
+  element('add').click();
+  expectHouseholdDescription('Home');
+});
+
 it('removes the draft before another person selects a household', () => {
   startDraft();
   scenario('expired');
@@ -88,6 +106,7 @@ it('removes the draft before another person selects a household', () => {
   expect(element('screen').textContent).not.toContain('Home');
   element('garden').click();
   expect(element('screen').textContent).toContain('Garden');
+  expectHouseholdDescription('Garden');
 });
 
 it('starts with an empty draft even for the same person', () => {
@@ -162,6 +181,17 @@ it('restores menu focus and removes private content before logout ends', () => {
   expect(doc.getElementById('draft')).toBeNull();
   vi.runAllTimers();
   expect(element('login')).toHaveProperty('value', '');
-  scenario('back');
+  applyScenario('back');
+  expect(element('screen').textContent.trim()).toBe(
+    'Vérification de la session…',
+  );
+  expect(doc.getElementById('draft')).toBeNull();
+  expect(doc.getElementById('login')).toBeNull();
+  vi.advanceTimersToNextTimer();
+  expect(doc.activeElement).toBe(doc.querySelector('h1'));
+  expect(element('login')).toHaveProperty('value', '');
+  expect(element('password')).toHaveProperty('value', '');
+  expect(element('remember')).toHaveProperty('checked', false);
   expect(element('screen').textContent).not.toContain('Home');
+  expect(doc.getElementById('draft')).toBeNull();
 });
