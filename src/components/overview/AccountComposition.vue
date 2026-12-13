@@ -86,14 +86,7 @@ interface GroupPresentation {
 const props = defineProps<Props>();
 const { t } = useI18n();
 const localePath = useLocalePath();
-const route = useRoute();
 const titleId = useId();
-
-onMounted(() => {
-  if (route.hash === '#by-institution') {
-    document.getElementById('by-institution')?.focus();
-  }
-});
 
 const groups = computed(() => getAccountComposition(props.collection));
 

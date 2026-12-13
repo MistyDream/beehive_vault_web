@@ -5,10 +5,12 @@ import {
   registerEndpoint,
 } from '@nuxt/test-utils/runtime';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
-import { setResponseStatus } from 'h3';
+import { readBody, setResponseStatus } from 'h3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import App from '~/app.vue';
+import AccountEditForm from '~/components/accounts/AccountEditForm.vue';
+import type { UpdateAccountRequest } from '~/types/account';
 import type { NetWorthByInstitution } from '~/types/report';
 
 const { global: i18n } = createI18n({
@@ -132,13 +134,22 @@ registerEndpoint('/api/households/empty' + path, () => ({
   currency: 'USD',
   groups: [],
 }));
-registerEndpoint(base + '/accounts/loan', () => ({
+const loanDetail = {
   ...loan,
   householdId: household.id,
   institutionId: 'b',
   currency: 'EUR',
   archivedAt: null,
-}));
+};
+registerEndpoint(base + '/accounts/loan', () => loanDetail);
+registerEndpoint(base + '/accounts/loan', {
+  method: 'PATCH',
+  handler: async (event) => {
+    const request = await readBody<UpdateAccountRequest>(event);
+    if (request.institutionId) loanDetail.institutionId = request.institutionId;
+    return loanDetail;
+  },
+});
 registerEndpoint(base + '/accounts/loan/balances', () => []);
 registerEndpoint(base + '/accounts/cash', () => ({
   ...initial.groups[2]!.accounts[0],
@@ -156,9 +167,12 @@ registerEndpoint(base + '/transactions', () => ({
 }));
 
 enableAutoUnmount(afterEach);
-beforeEach(() => {
+beforeEach(async () => {
+  // Start each visit on a fresh history entry, even after a previous Back.
+  await useRouter().push('/');
   clearNuxtData();
   report = structuredClone(initial);
+  loanDetail.institutionId = 'b';
   failure = undefined;
   barrier = undefined;
   i18n.locale.value = 'fr';
@@ -174,6 +188,20 @@ async function openReport() {
     attachTo: document.body,
   });
   await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(3));
+  return wrapper;
+}
+
+async function openLoan() {
+  const wrapper = await openReport();
+  await wrapper.get('#group-a').trigger('click');
+  await wrapper.get('#group-b').trigger('click');
+  await wrapper.get('#group-unassigned').trigger('click');
+  expect(wrapper.get('#group-a').attributes('aria-expanded')).toBe('false');
+  const origin = wrapper.get('a[href="/accounts/loan"]');
+  window.scrollTo(0, 480);
+  await origin.trigger('click');
+  await useRouter().push(origin.attributes('href'));
+  await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe(loan.name));
   return wrapper;
 }
 
@@ -300,6 +328,7 @@ describe('net worth by institution', () => {
     await vi.waitFor(() =>
       expect(wrapper.text()).toContain('Aucun compte actif'),
     );
+    expect(router.options.history.state.wealthReturn).toBeNull();
     context.activate(household);
     await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(3));
     expect(wrapper.findAll('main [aria-expanded="true"]')).toHaveLength(1);
@@ -321,6 +350,57 @@ describe('net worth by institution', () => {
     await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(2));
     expect(wrapper.find('a[href="/accounts/cash"]').exists()).toBe(false);
     expect(document.activeElement).toBe(wrapper.get('h1').element);
+  });
+
+  it('reveals the loan in its previously collapsed institution after an edit', async () => {
+    const wrapper = await openLoan();
+    await wrapper.get('.account-detail__edit').trigger('click');
+    const form = wrapper.getComponent(AccountEditForm);
+    await form.get('#account-edit-institution').setValue('a');
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(wrapper.get('.account-detail__metadata').text()).toContain(
+        'Park Bank',
+      ),
+    );
+    const source = report.groups[1]!;
+    const destination = report.groups[0]!;
+    destination.accounts.push(source.accounts.shift()!);
+    destination.liabilities = '1520.75';
+    destination.netWorth = '9007199254739472.3734';
+    source.liabilities = '0';
+    source.netWorth = source.assets;
+
+    useRouter().back();
+    await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(3));
+    const link = wrapper.get('#accounts-a a[href="/accounts/loan"]');
+    expect(link.element.closest('[hidden]')).toBeNull();
+    expect(document.activeElement).toBe(link.element);
+    expect(wrapper.get('#group-b').attributes('aria-expanded')).toBe('true');
+  });
+
+  it('restores the same report entry on Back, Forward and Back again', async () => {
+    const wrapper = await openLoan();
+    const router = useRouter();
+    async function returnToLoan() {
+      router.back();
+      await vi.waitFor(() => expect(wrapper.findAll(section)).toHaveLength(3));
+      expect(
+        wrapper
+          .findAll('main [aria-expanded="true"]')
+          .map((button) => button.attributes('id')),
+      ).toEqual(['group-b', 'group-unassigned']);
+      expect(document.activeElement).toBe(
+        wrapper.get('a[href="/accounts/loan"]').element,
+      );
+      expect(window.scrollY).toBe(480);
+    }
+
+    await returnToLoan();
+    router.forward();
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe(loan.name));
+    window.scrollTo(0, 0);
+    await returnToLoan();
   });
 
   it.each(['account', 'group'])(

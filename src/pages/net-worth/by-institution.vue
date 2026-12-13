@@ -73,15 +73,16 @@ const data = shallowRef<{
 
 onMounted(() => {
   title.value?.focus({ preventScroll: true });
-
-  // Consume the entry before loading, even if the new household has no groups.
-  const saved = history.state.wealthReturn;
-  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-    history.replace(history.location, { ...history.state, wealthReturn: null });
-    if (saved.householdId === activeHousehold.value?.id) previous.value = saved;
-  }
   attempt.value++;
 });
+
+function readReturnContext(householdId: HouseholdId | undefined) {
+  const saved = history.state.wealthReturn;
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return;
+  if (householdId && saved.householdId === householdId) return saved;
+
+  history.replace(history.location, { ...history.state, wealthReturn: null });
+}
 
 function retry() {
   title.value?.focus();
@@ -90,8 +91,8 @@ function retry() {
 
 watch(
   [() => activeHousehold.value?.id, attempt],
-  async ([householdId], [oldId], onCleanup) => {
-    if (householdId !== oldId) previous.value = undefined;
+  async ([householdId], _, onCleanup) => {
+    previous.value = readReturnContext(householdId);
     data.value = undefined;
     errorKey.value = '';
     if (!householdId) return;

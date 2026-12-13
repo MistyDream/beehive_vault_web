@@ -154,12 +154,16 @@ registerEndpoint(`${base}/transactions`, () => ({
   limit: 50,
 }));
 registerEndpoint(`${base}/transactions/${operation.id}`, () => operation);
-registerEndpoint(`${base}/summary`, () => ({
-  currency: 'EUR',
-  assets: '0',
-  liabilities: amount,
-  netWorth: account.calculatedBalance,
-}));
+let summaryBarrier: Promise<void> | undefined;
+registerEndpoint(`${base}/summary`, async () => {
+  await summaryBarrier;
+  return {
+    currency: 'EUR',
+    assets: '0',
+    liabilities: amount,
+    netWorth: account.calculatedBalance,
+  };
+});
 registerEndpoint(`${base}/monthly-flows/2026-01`, () => ({
   month: '2026-01',
   dateFrom: '2026-01-01',
@@ -178,6 +182,7 @@ registerEndpoint(`${base}/monthly-flows/2026-01`, () => ({
 
 enableAutoUnmount(afterEach);
 afterEach(() => {
+  summaryBarrier = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   clearNuxtData();
@@ -307,6 +312,37 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     nature: 'expense',
     uncategorized: 'true',
   });
+});
+
+it('keeps focus in the household menu when the overview finishes loading', async () => {
+  resizeViewport(1440, 900);
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+  const wrapper = await mountSuspended(App, {
+    route: '/net-worth/by-institution',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('.institution-account').exists()).toBe(true),
+  );
+  let release!: () => void;
+  summaryBarrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const back = wrapper.get('main a[href="/#by-institution"]');
+  await useRouter().push(back.attributes('href'));
+  await vi.waitFor(() =>
+    expect(wrapper.find('.overview-page__loading').exists()).toBe(true),
+  );
+  await wrapper.get('.household-menu__trigger').trigger('keydown.down');
+  await vi.waitFor(() =>
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitem'),
+  );
+  const item = document.activeElement;
+  release();
+  await vi.waitFor(() =>
+    expect(wrapper.find('#by-institution').exists()).toBe(true),
+  );
+  expect(document.activeElement).toBe(item);
 });
 
 it.each([

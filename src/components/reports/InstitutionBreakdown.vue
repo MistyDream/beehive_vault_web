@@ -156,6 +156,13 @@ const expanded = ref(
       .map(({ key }) => key),
   ),
 );
+const currentGroup = saved
+  ? groups.value.find(({ accounts }) =>
+      accounts.some(({ id }) => id === saved.accountId),
+    )
+  : undefined;
+if (currentGroup) expanded.value.add(currentGroup.key);
+
 const allOpen = computed(() => expanded.value.size === groups.value.length);
 const toggleLabel = computed(() =>
   allOpen.value ? 'institution_report.collapse' : 'institution_report.expand',
@@ -191,11 +198,11 @@ onMounted(() => {
   if (!saved || document.activeElement !== props.title) return;
 
   const link = document.getElementById(`source-${saved.accountId}`);
-  if (!link || link.closest('[hidden]')) {
+  if (!link) {
     document.getElementById(`group-${saved.group}`)?.focus();
     return;
   }
-  if (saved.width !== window.innerWidth) {
+  if (currentGroup?.key !== saved.group || saved.width !== window.innerWidth) {
     link.focus();
     return;
   }
