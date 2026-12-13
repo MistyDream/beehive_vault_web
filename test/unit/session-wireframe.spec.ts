@@ -117,6 +117,19 @@ it('starts with an empty draft even for the same person', () => {
   expect(element('draft')).toHaveProperty('value', '');
 });
 
+it('returns to the overview after reauthentication even in the same household', () => {
+  scenario('return');
+  expect(doc.querySelector('h1')?.textContent).toBe('Transactions');
+  expectHouseholdDescription('Home');
+  element('add').click();
+  doc.querySelector<HTMLInputElement>('#draft')!.value = 'Private draft';
+  scenario('expired');
+  login('alice');
+  expect(doc.querySelector('h1')?.textContent).toBe('Vue d’ensemble');
+  expectHouseholdDescription('Home');
+  expect(doc.getElementById('draft')).toBeNull();
+});
+
 it('discards a pending response when the session changes', () => {
   submit('alice', 'demo');
   expect(element('submit')).toHaveProperty('disabled', true);
@@ -194,4 +207,29 @@ it('restores menu focus and removes private content before logout ends', () => {
   expect(element('remember')).toHaveProperty('checked', false);
   expect(element('screen').textContent).not.toContain('Home');
   expect(doc.getElementById('draft')).toBeNull();
+});
+
+it('waits for explicit confirmation when a session survives a failed logout and reload', () => {
+  startDraft();
+  scenario('logoutError');
+  applyScenario('pending');
+  expect(element('screen').textContent.trim()).toBe(
+    'Vérification de la session…',
+  );
+  vi.advanceTimersToNextTimer();
+  expect(doc.activeElement).toBe(doc.querySelector('h1'));
+  expect(doc.querySelector('h1')?.textContent).toBe(
+    'Une session est encore active',
+  );
+  expect(element('retry').textContent).toBe('Fermer la session actuelle');
+  vi.runAllTimers();
+  expect(element('screen').textContent).not.toContain('Home');
+  expect(doc.getElementById('login')).toBeNull();
+  element('retry').click();
+  expect(element('screen').textContent.trim()).toBe('Déconnexion…');
+  vi.runAllTimers();
+  expect(element('notice').textContent).toBe(
+    'Vous êtes déconnecté de cet appareil.',
+  );
+  expect(element('login')).toHaveProperty('value', '');
 });

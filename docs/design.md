@@ -37,9 +37,9 @@ La structure et le wireframe du [foyer actif](active-household.md) sont égaleme
 Les parcours des [comptes](accounts.md), des [transactions](transactions.md) et du [rapport mensuel](monthly-report.md) disposent également de wireframes validés provisoirement.
 Les [règles transversales](cross-cutting-rules.md) harmonisent les états, le contenu financier, le responsive et l'accessibilité. La phase de conception fournit désormais un socle suffisant pour commencer la reconstruction ; les référentiels encore planifiés seront précisés avant leur tranche d'implémentation.
 
-## Session — proposition à valider
+## Session — décisions de navigation
 
-Les [parcours de session](session.md) et leur [maquette interactive](wireframes/session.html) décrivent la connexion, la reprise du foyer actif, l’expiration et la déconnexion selon la proposition API #15. Ils précèdent l’implémentation.
+Les [parcours de session](session.md) et leur [maquette interactive](wireframes/session.html) décrivent la connexion, la reprise du foyer actif, l’expiration et la déconnexion selon la proposition API #15. Le propriétaire a tranché la destination après reconnexion, le choix du foyer par onglet et la confirmation de déconnexion après rechargement. Ces décisions précèdent l’implémentation.
 
 ## Import CSV — parcours validé
 
