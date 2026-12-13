@@ -141,6 +141,12 @@ describe('OverviewPage', () => {
     });
 
     expect(wrapper.get('h1').text()).toBe('overview.title');
+    const composition = wrapper.getComponent(AccountComposition);
+    const entry = composition.get('a[href="/net-worth/by-institution"]');
+    expect(entry.text()).toBe('overview.composition.by_institution');
+    expect(composition.get('a[href="/accounts"]').text()).toBe(
+      'overview.composition.view_all',
+    );
     expect(wrapper.getComponent(NetWorthSummary).props('summary')).toEqual(
       summary,
     );

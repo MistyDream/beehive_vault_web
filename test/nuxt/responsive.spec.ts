@@ -24,6 +24,7 @@ import {
   CurrentMonthSummary,
   HouseholdMenu,
   HouseholdSelectionScreen,
+  InstitutionBreakdown,
   MobileMoreMenu,
   MonthlyFlowSankey,
   TransactionListItem,
@@ -60,6 +61,7 @@ beforeAll(async () => {
     CurrentMonthSummary,
     HouseholdMenu,
     HouseholdSelectionScreen,
+    InstitutionBreakdown,
     MobileMoreMenu,
     MonthlyFlowSankey,
     TransactionDetail,
@@ -132,6 +134,18 @@ registerEndpoint(`${base}/accounts`, () => ({
   totals: { daily: account.calculatedBalance, savings: '0', liabilities: '0' },
 }));
 registerEndpoint(`${base}/accounts/daily`, () => account);
+registerEndpoint(`${base}/net-worth/by-institution`, () => ({
+  currency: 'EUR',
+  groups: [
+    {
+      institutionId: null,
+      assets: '0',
+      liabilities: amount,
+      netWorth: account.calculatedBalance,
+      accounts: [{ ...account, economicBalance: account.calculatedBalance }],
+    },
+  ],
+}));
 registerEndpoint(`${base}/accounts/daily/balances`, () => []);
 registerEndpoint(`${base}/transactions`, () => ({
   items: [operation],
@@ -233,11 +247,22 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   );
   for (const selector of [
     '.account-composition__all-link',
+    '#by-institution',
     '.current-month-summary__report-link',
     '.current-month-summary__metric a',
   ]) {
     expect(style(selector).minHeight, selector).toBe('44px');
   }
+  await follow('#by-institution', '.institution-account');
+  expectWrapping('.institution-account strong');
+  expect(style('.institution-account').minHeight).toBe('44px');
+  expect(style('.institution-account').gridTemplateColumns).toContain(
+    width < 768 ? 'minmax(0, 1fr)' : 'minmax(0, 1.5fr)',
+  );
+  expect(wrapper.get('.institution-account').text()).toContain(account.name);
+  expect(wrapper.get('[data-amount="netWorth"]').text()).toBe(signedAmount);
+  await follow('main a[href="/#by-institution"]', '#by-institution');
+  expect(document.activeElement).toBe(wrapper.get('#by-institution').element);
   await follow(`${nav} a[href="/accounts"]`, '.account-list__row');
   expectWrapping('.account-list__details strong');
   expect(style('.account-list__amount').overflowWrap).toBe('anywhere');

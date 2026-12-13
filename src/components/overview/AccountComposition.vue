@@ -9,10 +9,20 @@
         <p>{{ t('overview.composition.overline') }}</p>
         <h2 :id="titleId">{{ t('overview.composition.title') }}</h2>
       </div>
-      <NuxtLink :to="accountsTo" class="account-composition__all-link">
-        {{ t('overview.composition.view_all') }}
-        <LucideArrowRight :size="16" aria-hidden="true" />
-      </NuxtLink>
+      <div class="flex flex-wrap gap-x-4">
+        <NuxtLink
+          id="by-institution"
+          :to="localePath('/net-worth/by-institution')"
+          class="account-composition__institution-link"
+        >
+          {{ t('overview.composition.by_institution') }}
+          <LucideArrowRight :size="16" aria-hidden="true" />
+        </NuxtLink>
+        <NuxtLink :to="accountsTo" class="account-composition__all-link">
+          {{ t('overview.composition.view_all') }}
+          <LucideArrowRight :size="16" aria-hidden="true" />
+        </NuxtLink>
+      </div>
     </header>
 
     <p v-if="groups.length === 0" class="account-composition__empty">
@@ -75,7 +85,15 @@ interface GroupPresentation {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+const localePath = useLocalePath();
+const route = useRoute();
 const titleId = useId();
+
+onMounted(() => {
+  if (route.hash === '#by-institution') {
+    document.getElementById('by-institution')?.focus();
+  }
+});
 
 const groups = computed(() => getAccountComposition(props.collection));
 
@@ -115,11 +133,11 @@ const accountNames = (group: AccountCompositionGroup): string =>
   @apply mt-1 font-poppins text-lg font-semibold text-theme-text-primary md:text-xl;
 }
 
+.account-composition__institution-link,
 .account-composition__all-link {
   @apply inline-flex min-h-11 items-center gap-1 rounded-md;
-  @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
-  @apply hover:text-theme-accent-primary;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply text-sm font-medium text-theme-accent-secondary-strong no-underline hover:underline;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-secondary-strong;
 }
 
 .account-composition__empty {

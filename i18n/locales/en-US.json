@@ -611,6 +611,7 @@
     "composition": {
       "overline": "Current breakdown",
       "title": "Net worth composition",
+      "by_institution": "By institution",
       "view_all": "View accounts",
       "empty": "No account is associated with this household yet.",
       "daily": "Everyday accounts",
@@ -623,6 +624,24 @@
       "assets": "Assets",
       "liabilities": "Liabilities"
     }
+  },
+  "institution_report": {
+    "title": "Net worth by institution",
+    "description": "See which accounts make up each amount.",
+    "loading": "Loading net worth by institution…",
+    "missing_household": "This household could not be found.",
+    "empty": "No active accounts",
+    "empty_description": "The breakdown will appear once this household has an active account.",
+    "expand": "Expand all",
+    "collapse": "Collapse all",
+    "unknown": "Name unavailable",
+    "unassigned": "No institution",
+    "institutions": "No institutions | 1 institution | {count} institutions",
+    "unassigned_group": "1 group without an institution",
+    "accounts": "No accounts | 1 account | {count} accounts",
+    "balance": "Balance",
+    "contribution": "Contribution",
+    "explanation": "The contribution shows how the balance affects net worth. A loan can have a positive balance and a negative contribution."
   },
   "theme": {
     "light_mode": "Light mode",
