@@ -177,7 +177,8 @@ async function selectHousehold(household: Household): Promise<void> {
 }
 
 .household-selection-screen__details strong {
-  @apply truncate text-sm font-medium;
+  @apply text-sm font-medium;
+  overflow-wrap: anywhere;
 }
 
 .household-selection-screen__details > span {

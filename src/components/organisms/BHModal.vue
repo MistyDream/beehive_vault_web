@@ -14,6 +14,7 @@
         ref="modalRef"
         class="bh-modal"
         :class="sizeClass"
+        :style="viewportStyle"
         :role="role"
         aria-modal="true"
         :aria-labelledby="titleId"
@@ -77,6 +78,7 @@ const props = withDefaults(defineProps<Props>(), {
   closeOnEscape: true,
   role: 'dialog',
   describedBy: undefined,
+  largeCloseTarget: true,
 });
 
 const emit = defineEmits<{
@@ -101,6 +103,38 @@ const isScrollLocked = useScrollLock(() =>
   import.meta.client ? document.body : null,
 );
 const isOpen = computed(() => props.modelValue);
+// A virtual keyboard can shrink and pan the visible area without resizing
+// the layout viewport used for fixed positioning.
+const viewportStyle = ref<Record<string, string>>();
+watchEffect((onCleanup) => {
+  if (!import.meta.client || !isOpen.value || !window.visualViewport) return;
+  const viewport = window.visualViewport;
+  const update = (event?: Event) => {
+    viewportStyle.value =
+      viewport.scale === 1
+        ? {
+            '--viewport-height': `${viewport.height}px`,
+            '--viewport-top': `${viewport.offsetTop}px`,
+          }
+        : undefined;
+    if (event?.type === 'resize' && viewport.scale === 1) {
+      nextTick(() => {
+        const field = document.activeElement;
+        if (field && modalRef.value?.contains(field)) {
+          field.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+  };
+  update();
+  viewport.addEventListener('resize', update);
+  viewport.addEventListener('scroll', update);
+  onCleanup(() => {
+    viewport.removeEventListener('resize', update);
+    viewport.removeEventListener('scroll', update);
+  });
+});
+
 watch(isOpen, (open) => {
   isScrollLocked.value = open;
 });
@@ -123,21 +157,21 @@ onKeyStroke('Escape', (e) => {
 .bh-modal {
   @apply fixed z-50;
   @apply bg-theme-bg-card border border-theme-border-secondary shadow-2xl;
-  @apply flex flex-col;
-  /* Mobile: bottom sheet full-width */
-  @apply bottom-0 left-0 right-0;
-  @apply rounded-t-2xl;
-  @apply max-h-[90vh];
-  /* Desktop: centered via fixed positioning + inline transform */
-  @apply md:bottom-auto md:right-auto;
-  @apply md:rounded-2xl;
-  @apply md:max-h-[85vh];
-  @apply md:w-full;
+  @apply left-0 right-0 overflow-y-auto overscroll-contain rounded-t-2xl;
+  overflow-wrap: anywhere;
+  max-height: calc(var(--viewport-height, 100dvh) * 0.9);
+  bottom: max(
+    0px,
+    calc(100% - var(--viewport-top, 0px) - var(--viewport-height, 100%))
+  );
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (min-width: 768px) {
   .bh-modal {
-    top: 50%;
+    @apply bottom-auto right-auto w-full rounded-2xl pb-0;
+    max-height: calc(var(--viewport-height, 100dvh) * 0.85);
+    top: calc(var(--viewport-top, 0px) + var(--viewport-height, 100%) / 2);
     left: 50%;
     transform: translate(-50%, -50%);
   }
@@ -172,7 +206,7 @@ onKeyStroke('Escape', (e) => {
 
 .bh-modal__close {
   @apply flex items-center justify-center;
-  @apply w-11 h-11 md:w-10 md:h-10;
+  @apply h-11 w-11 shrink-0;
   @apply rounded-lg;
   @apply text-theme-text-muted;
   @apply hover:bg-theme-bg-elevated hover:text-theme-text-primary;
@@ -185,12 +219,11 @@ onKeyStroke('Escape', (e) => {
 }
 
 .bh-modal__content {
-  @apply flex-1 overflow-y-auto;
   @apply px-4 py-4 md:px-6 md:py-5;
 }
 
 .bh-modal__footer {
-  @apply flex items-center justify-end gap-3;
+  @apply flex flex-wrap items-center justify-end gap-3;
   @apply px-4 py-3 md:px-6 md:py-4;
   @apply border-t border-theme-border-secondary;
 }

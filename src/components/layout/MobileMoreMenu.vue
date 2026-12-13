@@ -2,7 +2,7 @@
   <BHModal
     :model-value="modelValue"
     :title="t('nav.more')"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="dismiss"
   >
     <div class="mobile-more-menu__household">
       <span class="mobile-more-menu__monogram" aria-hidden="true">
@@ -83,6 +83,7 @@ interface Props {
 
 interface Emits {
   'update:modelValue': [value: boolean];
+  dismiss: [];
   change: [];
   create: [];
   'toggle-theme': [];
@@ -97,6 +98,11 @@ const switchLocked = useHouseholdSwitchLock();
 
 const close = () => emit('update:modelValue', false);
 
+const dismiss = () => {
+  close();
+  emit('dismiss');
+};
+
 const handleChange = () => {
   close();
   emit('change');
@@ -108,7 +114,7 @@ const handleCreate = () => {
 };
 
 const handleToggleTheme = () => {
-  close();
+  dismiss();
   emit('toggle-theme');
 };
 </script>
@@ -129,7 +135,8 @@ const handleToggleTheme = () => {
 
 .mobile-more-menu__details strong,
 .mobile-more-menu__details small {
-  @apply block truncate;
+  @apply block;
+  overflow-wrap: anywhere;
 }
 
 .mobile-more-menu__details strong {

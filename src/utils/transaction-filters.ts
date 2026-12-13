@@ -9,6 +9,19 @@ export type TransactionFilters = Omit<
   'page' | 'limit' | 'source'
 >;
 
+export function createFilterDraft(filters: TransactionFilters) {
+  return {
+    period: filters.dateFrom || filters.dateTo ? 'custom' : 'all',
+    dateFrom: filters.dateFrom ?? '',
+    dateTo: filters.dateTo ?? '',
+    accountId: filters.accountId ?? '',
+    nature: filters.nature ?? '',
+    category: filters.uncategorized
+      ? 'uncategorized'
+      : (filters.categoryId ?? ''),
+  };
+}
+
 export function readTransactionFilters(
   query: LocationQuery,
 ): TransactionFilters {

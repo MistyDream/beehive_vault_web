@@ -13,6 +13,7 @@
       <template #footer>
         <HouseholdMenu
           v-if="!!activeHousehold"
+          ref="householdMenu"
           :household="activeHousehold"
           :is-dark="isDark"
           @change="startSelection"
@@ -37,6 +38,7 @@
       v-model="isMobileMoreOpen"
       :household="activeHousehold"
       :is-dark="isDark"
+      @dismiss="restoreDesktopMenuFocus"
       @change="startSelection"
       @create="startCreation"
       @toggle-theme="toggleTheme"
@@ -47,6 +49,7 @@
 
 <script setup lang="ts">
 import {
+  type HouseholdMenu,
   LucideArrowLeftRight,
   LucideLayoutDashboard,
   LucideMenu,
@@ -61,6 +64,15 @@ const { activeHousehold, startCreation, startSelection } = useActiveHousehold();
 const { isDark, toggle: toggleTheme } = useTheme();
 
 const isMobileMoreOpen = ref(false);
+const householdMenu = ref<InstanceType<typeof HouseholdMenu>>();
+
+async function restoreDesktopMenuFocus() {
+  // Wait for the modal to release focus before replacing the hidden mobile trigger.
+  await nextTick();
+  if (window.matchMedia('(min-width: 1024px)').matches) {
+    householdMenu.value?.focusTrigger();
+  }
+}
 
 const desktopNavigationItems = computed<NavigationItem[]>(() => [
   {
@@ -103,7 +115,7 @@ const mobileNavigationItems = computed<NavigationItem[]>(() => [
 .app-shell__skip-link {
   @apply fixed top-2 left-2 z-[100];
   @apply -translate-y-20 focus:translate-y-0;
-  @apply px-4 py-2 rounded-md;
+  @apply flex min-h-11 items-center px-4 py-2 rounded-md;
   @apply bg-theme-accent-primary text-theme-text-on-accent-primary;
   @apply font-medium text-sm no-underline;
   @apply transition-transform duration-150;
@@ -113,6 +125,13 @@ const mobileNavigationItems = computed<NavigationItem[]>(() => [
 .app-shell__main {
   @apply min-w-0 flex-1 focus:outline-none lg:ml-64;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .app-shell__main :deep(:focus) {
+    scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 1024px) {

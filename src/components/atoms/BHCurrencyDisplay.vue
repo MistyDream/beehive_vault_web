@@ -84,7 +84,8 @@ const colorClass = computed(() => {
 
 <style lang="css" scoped>
 .bh-currency-display {
-  @apply font-space tabular-nums;
+  @apply min-w-0 max-w-full font-space tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .bh-currency-display--sm {

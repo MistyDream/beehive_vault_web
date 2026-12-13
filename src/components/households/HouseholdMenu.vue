@@ -6,6 +6,7 @@
   >
     <template #trigger="{ isOpen, toggle, open }">
       <button
+        ref="trigger"
         type="button"
         class="household-menu__trigger"
         aria-haspopup="menu"
@@ -60,6 +61,11 @@ interface Emits {
 
 const { isDark } = defineProps<Props>();
 const emit = defineEmits<Emits>();
+const trigger = ref<HTMLButtonElement>();
+
+defineExpose({
+  focusTrigger: () => trigger.value?.focus({ preventScroll: true }),
+});
 
 const menuItems = computed<NavigationLink[]>(() => [
   {
@@ -119,7 +125,8 @@ const menuItems = computed<NavigationLink[]>(() => [
 
 .household-menu__details strong,
 .household-menu__details small {
-  @apply block truncate;
+  @apply block;
+  overflow-wrap: anywhere;
 }
 
 .household-menu__details strong {

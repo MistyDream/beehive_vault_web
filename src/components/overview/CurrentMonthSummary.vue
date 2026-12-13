@@ -171,7 +171,7 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 }
 
 .current-month-summary__header {
-  @apply flex items-start justify-between gap-4;
+  @apply flex flex-wrap items-start justify-between gap-4;
 }
 
 .current-month-summary__header p {
@@ -183,22 +183,22 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 }
 
 .current-month-summary__report-link {
-  @apply inline-flex shrink-0 items-center gap-1 rounded-md;
+  @apply inline-flex min-h-11 items-center gap-1 rounded-md;
   @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
   @apply hover:text-theme-accent-primary;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
 }
 
 .current-month-summary__totals {
-  @apply mt-5 grid grid-cols-2 gap-2;
+  @apply mt-5 flex flex-wrap gap-2;
 }
 
 .current-month-summary__metric {
-  @apply rounded-control bg-theme-bg-elevated px-3 py-3;
+  @apply min-w-0 flex-1 basis-40 rounded-control bg-theme-bg-elevated px-3 py-3;
 }
 
 .current-month-summary__metric--net {
-  @apply col-span-2 border border-theme-border-secondary bg-theme-bg-card;
+  @apply basis-full border border-theme-border-secondary bg-theme-bg-card;
 }
 
 .current-month-summary__metric dt {
@@ -210,7 +210,7 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 }
 
 .current-month-summary__metric dd > a {
-  @apply inline-flex rounded-md text-theme-text-primary no-underline;
+  @apply inline-flex min-h-11 min-w-11 max-w-full items-center rounded-md text-theme-text-primary no-underline;
   @apply hover:text-theme-accent-primary-strong;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
 }
@@ -232,22 +232,18 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 }
 
 .current-month-summary__category a {
-  @apply -mx-2 flex min-h-11 items-center gap-3 rounded-control px-2 py-2;
+  @apply -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-2;
   @apply text-sm text-theme-text-primary no-underline;
   @apply hover:bg-theme-bg-elevated;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
 }
 
-.current-month-summary__category a > span:first-child {
-  @apply min-w-0 flex-1 truncate;
-}
-
 .current-month-summary__category :deep(.bh-currency-display) {
-  @apply shrink-0 text-sm font-medium;
+  @apply col-start-1 text-sm font-medium;
 }
 
 .current-month-summary__category svg {
-  @apply shrink-0 text-theme-text-muted;
+  @apply col-start-2 row-span-2 row-start-1 text-theme-text-muted;
 }
 
 .current-month-summary__empty {

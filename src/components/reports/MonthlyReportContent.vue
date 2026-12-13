@@ -225,12 +225,18 @@ function rememberSource(event: MouseEvent) {
     reportSource: link.getAttribute('href'),
     reportNode: !!link.closest('figure'),
     reportScroll: window.scrollY,
+    reportWidth: window.innerWidth,
   });
 }
 
 onMounted(() => {
-  const { reportHousehold, reportSource, reportNode, reportScroll } =
-    history.state;
+  const {
+    reportHousehold,
+    reportSource,
+    reportNode,
+    reportScroll,
+    reportWidth,
+  } = history.state;
   if (!reportSource) return;
 
   // Consume the entry even if the user leaves before the rows load.
@@ -240,6 +246,7 @@ onMounted(() => {
     reportSource: null,
     reportNode: null,
     reportScroll: null,
+    reportWidth: null,
   });
   if (reportHousehold !== props.householdId) return;
 
@@ -259,11 +266,19 @@ onMounted(() => {
 
     stopWaiting();
     if (!element) return;
-    const link = Array.from(element.querySelectorAll('a')).find(
-      (item) =>
-        item.getAttribute('href') === reportSource &&
-        !!item.closest('figure') === reportNode,
+    const sources = Array.from(element.querySelectorAll('a')).filter(
+      (item) => item.getAttribute('href') === reportSource,
     );
+    const diagram = element.querySelector('figure');
+    const node =
+      reportNode && diagram && getComputedStyle(diagram).display !== 'none'
+        ? sources.find((item) => diagram.contains(item))
+        : undefined;
+    const link = node ?? sources.find((item) => !item.closest('figure'));
+    if (reportWidth !== window.innerWidth || (reportNode && !node)) {
+      link?.focus();
+      return;
+    }
     link?.focus({ preventScroll: true });
     if (typeof reportScroll === 'number') window.scrollTo(0, reportScroll);
   });

@@ -108,7 +108,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
 }
 
 .account-list__group-header {
-  @apply flex items-center justify-between gap-4 px-5 py-4 md:px-6;
+  @apply flex flex-wrap items-center justify-between gap-2 px-5 py-4 md:px-6;
   @apply border-b border-theme-border-secondary;
 }
 
@@ -117,7 +117,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
 }
 
 .account-list__group-total {
-  @apply shrink-0 text-theme-text-primary;
+  @apply min-w-0 text-theme-text-primary;
 }
 
 .account-list__rows {
@@ -125,7 +125,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
 }
 
 .account-list__row {
-  @apply grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3;
+  @apply grid min-h-16 grid-cols-[minmax(0,1fr)_fit-content(50%)_auto] items-center gap-3;
   @apply px-5 py-3 text-theme-text-primary no-underline md:px-6;
   @apply hover:bg-theme-bg-elevated;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary;
@@ -137,7 +137,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
 }
 
 .account-list__details strong {
-  @apply block truncate text-sm font-medium;
+  @apply block text-sm font-medium;
 }
 
 .account-list__metadata {
@@ -145,12 +145,8 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
   @apply text-xs text-theme-text-muted;
 }
 
-.account-list__metadata span {
-  @apply truncate;
-}
-
 .account-list__amount {
-  @apply shrink-0 font-medium;
+  @apply font-medium;
 }
 
 .account-list__chevron {
@@ -163,7 +159,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
   }
 
   .account-list__row {
-    @apply grid-cols-[minmax(0,1fr)_auto] gap-2;
+    @apply grid-cols-1 gap-2;
   }
 
   .account-list__chevron {

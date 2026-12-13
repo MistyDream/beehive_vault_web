@@ -43,7 +43,8 @@ const describedBy = computed(() => {
 
 <style lang="css" scoped>
 .bh-form-field {
-  @apply grid w-full gap-2;
+  @apply grid w-full min-w-0 grid-cols-1 gap-2;
+  overflow-wrap: anywhere;
 }
 
 .bh-form-field__label {

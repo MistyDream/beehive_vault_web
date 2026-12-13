@@ -64,7 +64,7 @@ const { inputId, errorId } = useFieldIds(() => props.id);
 <style lang="css" scoped>
 .bh-date-input {
   @apply flex flex-col gap-2;
-  @apply w-full;
+  @apply w-full min-w-0;
 }
 
 .bh-date-input__label {
@@ -72,7 +72,7 @@ const { inputId, errorId } = useFieldIds(() => props.id);
 }
 
 .bh-date-input__input {
-  @apply px-4 py-2 rounded-lg;
+  @apply min-h-11 w-full min-w-0 px-4 py-2 rounded-lg;
   @apply bg-theme-bg-card;
   @apply border border-theme-border-secondary;
   @apply text-sm text-theme-text-primary font-medium;
