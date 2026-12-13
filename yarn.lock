@@ -6279,6 +6279,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"echarts@npm:6.1.0":
+  version: 6.1.0
+  resolution: "echarts@npm:6.1.0"
+  dependencies:
+    tslib: "npm:2.3.0"
+    zrender: "npm:6.1.0"
+  checksum: 10c0/a0911a9d75969ff946d0bce998e95e1924cdec7f5ca6be13ded376e2a47067c70b264ee8d04ba84345aa7895363e202f54c87d2bae114859bd154d565babc09c
+  languageName: node
+  linkType: hard
+
 "editorconfig@npm:^3.0.2":
   version: 3.0.2
   resolution: "editorconfig@npm:3.0.2"
@@ -9903,6 +9913,7 @@ __metadata:
     "@vue/test-utils": "npm:^2.5.0"
     "@vueuse/integrations": "npm:13.0.0"
     "@vueuse/nuxt": "npm:13.0.0"
+    echarts: "npm:6.1.0"
     eslint: "npm:^9.0.0"
     focus-trap: "npm:^8.0.1"
     happy-dom: "npm:^20.12.0"
@@ -9913,6 +9924,7 @@ __metadata:
     typescript: "npm:^5.8.2"
     vitest: "npm:^4.1.11"
     vue: "npm:^3.5.13"
+    vue-echarts: "npm:8.4.0"
     vue-router: "npm:^4.5.0"
     vue-sonner: "npm:^2.0.9"
   languageName: unknown
@@ -13019,6 +13031,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tslib@npm:2.3.0":
+  version: 2.3.0
+  resolution: "tslib@npm:2.3.0"
+  checksum: 10c0/a845aed84e7e7dbb4c774582da60d7030ea39d67307250442d35c4c5dd77e4b44007098c37dd079e100029c76055f2a362734b8442ba828f8cc934f15ed9be61
+  languageName: node
+  linkType: hard
+
 "tslib@npm:^2.4.0, tslib@npm:^2.6.2, tslib@npm:^2.6.3, tslib@npm:^2.8.0":
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
@@ -14104,6 +14123,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"vue-echarts@npm:8.4.0":
+  version: 8.4.0
+  resolution: "vue-echarts@npm:8.4.0"
+  peerDependencies:
+    echarts: ^6.0.0
+    vue: ^3.3.0
+  checksum: 10c0/e8a1d83f70bc8d265a69744f3c54e5d6f702db08fb401524b1592a71d67eecaae5c88d4bc668770c3268c3fd0bd4fecb584d58a594fc14fbe426fa4e07e375cc
+  languageName: node
+  linkType: hard
+
 "vue-eslint-parser@npm:^10.1.1":
   version: 10.1.1
   resolution: "vue-eslint-parser@npm:10.1.1"
@@ -14575,5 +14604,14 @@ __metadata:
     compress-commons: "npm:^6.0.2"
     readable-stream: "npm:^4.0.0"
   checksum: 10c0/50f2fb30327fb9d09879abf7ae2493705313adf403e794b030151aaae00009162419d60d0519e807673ec04d442e140c8879ca14314df0a0192de3b233e8f28b
+  languageName: node
+  linkType: hard
+
+"zrender@npm:6.1.0":
+  version: 6.1.0
+  resolution: "zrender@npm:6.1.0"
+  dependencies:
+    tslib: "npm:2.3.0"
+  checksum: 10c0/bfdb5e2ccd70893a9e2c7f33959749a6a1abc8912c2b1af301a05593d677a2f6f6087cdc4f0bf73883b99eea2f2d11d1922c71c3bf0bd4e9e5b362fd32129bce
   languageName: node
   linkType: hard

@@ -1,6 +1,6 @@
 import type { Account } from '~/types/account';
 import type { CategoryId } from '~/types/category';
-import type { CurrencyCode } from '~/types/household';
+import type { CurrencyCode, TimeZoneId } from '~/types/household';
 import type { DateString, DecimalString, MonthString } from '~/types/http';
 import type { InstitutionId } from '~/types/institution';
 
@@ -26,6 +26,27 @@ export interface InstitutionGroup extends Omit<NetWorthSummary, 'currency'> {
 export interface NetWorthByInstitution {
   currency: CurrencyCode;
   groups: InstitutionGroup[];
+}
+
+export interface NetWorthHistoryQuery {
+  dateFrom: DateString;
+  dateTo: DateString;
+  granularity: 'day' | 'month';
+}
+
+export interface NetWorthHistoryPoint {
+  date: DateString;
+  missingAccountCount: number;
+  assets: DecimalString | null;
+  liabilities: DecimalString | null;
+  netWorth: DecimalString | null;
+}
+
+export interface NetWorthHistory extends NetWorthHistoryQuery {
+  currency: CurrencyCode;
+  timezone: TimeZoneId;
+  complete: boolean;
+  points: NetWorthHistoryPoint[];
 }
 
 export interface MonthlyFlowCategory {
