@@ -170,8 +170,17 @@ const operation: TransactionOperation = {
   createdAt: '2026-01-10T12:00:00Z',
   updatedAt: '2026-01-10T12:00:00Z',
 };
-registerEndpoint('/api/households', () => [household]);
-registerEndpoint('/api/institutions', () => []);
+let households = [household];
+registerEndpoint('/api/households', () => households);
+registerEndpoint('/api/households', {
+  method: 'POST',
+  handler: () => household,
+});
+let institutionsBarrier: Promise<void> | undefined;
+registerEndpoint('/api/institutions', async () => {
+  await institutionsBarrier;
+  return [];
+});
 registerEndpoint(`${base}/categories`, () => []);
 registerEndpoint(`${base}/accounts`, () => ({
   items: [account],
@@ -226,6 +235,8 @@ registerEndpoint(`${base}/monthly-flows/2026-01`, () => ({
 
 enableAutoUnmount(afterEach);
 afterEach(() => {
+  households = [household];
+  institutionsBarrier = undefined;
   summaryBarrier = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -365,6 +376,30 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   });
 });
 
+it('announces the first household creation across the layout change', async () => {
+  households = [];
+  const wrapper = await mountSuspended(App, {
+    route: '/accounts/new',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('#household-name').exists()).toBe(true),
+  );
+  const region = document.querySelector(
+    '[aria-live="polite"] [data-sonner-toaster]',
+  );
+  await wrapper.get('#household-name').setValue(household.name);
+  await wrapper.get('form').trigger('submit');
+  await vi.waitFor(() =>
+    expect(wrapper.find('.account-form').exists()).toBe(true),
+  );
+  expect(document.querySelectorAll('[data-sonner-toaster]')).toHaveLength(1);
+  expect(region?.isConnected).toBe(true);
+  expect(region?.querySelector('[data-sonner-toast]')?.textContent).toContain(
+    'Le foyer a été créé.',
+  );
+});
+
 it('names the household menu and supports Escape and Tab during opening', async () => {
   resizeViewport(1440, 900);
   const wrapper = await mountSuspended(App, {
@@ -376,7 +411,11 @@ it('names the household menu and supports Escape and Tab during opening', async 
   );
   const trigger = wrapper.get<HTMLButtonElement>('.household-menu__trigger');
   trigger.element.focus();
-  for (const key of ['Escape', 'Tab']) {
+  for (const options of [
+    { key: 'Escape' },
+    { key: 'Tab' },
+    { key: 'Tab', shiftKey: true },
+  ]) {
     await trigger.trigger('keydown.down');
     const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
     const items = menu.querySelectorAll<HTMLElement>('[role="menuitem"]');
@@ -386,15 +425,48 @@ it('names the household menu and supports Escape and Tab during opening', async 
       new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
     );
     expect(document.activeElement).toBe(items[items.length - 1]);
-    document.activeElement!.dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true }),
-    );
+    const event = new KeyboardEvent('keydown', {
+      ...options,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement!.dispatchEvent(event);
+    if (options.key === 'Tab') expect(event.defaultPrevented).toBe(false);
     await nextTick();
     expect(trigger.attributes('aria-expanded')).toBe('false');
     // The browser continues Tab navigation from the trigger, outside the portal.
     expect(document.activeElement).toBe(trigger.element);
     expect(menu.hasAttribute('inert')).toBe(true);
   }
+});
+
+it.each([
+  ['/accounts/daily', '.account-detail-page__loading', '.account-detail'],
+  ['/accounts/new', '.account-creation-page__loading', '.account-form'],
+])('preserves menu focus on %s', async (route, loading, ready) => {
+  resizeViewport(1440, 900);
+  let release!: () => void;
+  institutionsBarrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const wrapper = await mountSuspended(App, { route, attachTo: document.body });
+  await vi.waitFor(() => expect(wrapper.find(loading).exists()).toBe(true));
+  const trigger = wrapper.get<HTMLButtonElement>('.household-menu__trigger');
+  trigger.element.focus();
+  await trigger.trigger('keydown.down');
+  await vi.waitFor(() =>
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitem'),
+  );
+  const item = document.activeElement;
+  release();
+  await vi.waitFor(() => expect(wrapper.find(ready).exists()).toBe(true));
+  expect(document.activeElement).toBe(item);
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  await nextTick();
+  expect(trigger.attributes('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(trigger.element);
 });
 
 it('keeps focus in the household menu when the overview finishes loading', async () => {

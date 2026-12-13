@@ -43,7 +43,6 @@
       @create="startCreation"
       @toggle-theme="toggleTheme"
     />
-    <BHToaster />
   </div>
 </template>
 

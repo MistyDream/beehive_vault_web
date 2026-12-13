@@ -4,6 +4,7 @@
       <Toaster
         :theme="isDark ? 'dark' : 'light'"
         position="bottom-right"
+        expand
         :close-button="true"
         rich-colors
         :toast-options="{
@@ -31,3 +32,16 @@ import 'vue-sonner/style.css';
 const { t } = useI18n();
 const { isDark } = useTheme();
 </script>
+
+<style>
+/* Sonner keeps both the toast and its close button tabbable at zero opacity. */
+[data-sonner-toast][data-visible='false'],
+[data-sonner-toast][data-removed='true'] {
+  visibility: hidden;
+}
+
+[data-sonner-toast]:focus-visible {
+  outline: 2px solid rgb(var(--color-accent-primary-strong));
+  outline-offset: 2px;
+}
+</style>

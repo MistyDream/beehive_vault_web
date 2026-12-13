@@ -95,6 +95,26 @@ describe('AccountBalanceForm', () => {
     expect(wrapper.emitted('saved')).toEqual([[createdBalance]]);
   });
 
+  it('links the missing reconciliation amount and date from the focused summary', async () => {
+    const wrapper = await mountForm();
+    await wrapper.get('#account-balance-date').setValue('');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(createBalance).not.toHaveBeenCalled();
+    const summary = wrapper.get('[role="alert"][tabindex="-1"]');
+    expect(document.activeElement).toBe(summary.element);
+    expect(summary.findAll('a')).toHaveLength(2);
+    for (const id of ['account-balance-amount', 'account-balance-date']) {
+      const link = summary.get(`a[href="#${id}"]`);
+      const field = wrapper.get(`#${id}`);
+      expect(field.attributes('aria-describedby')).toContain(`${id}-error`);
+      expect(link.text()).toContain(wrapper.get(`#${id}-error`).text());
+      await link.trigger('click');
+      expect(document.activeElement).toBe(field.element);
+    }
+  });
+
   it('rejects an invalid decimal and focuses the amount field', async () => {
     const focus = vi
       .spyOn(HTMLElement.prototype, 'focus')
@@ -275,6 +295,7 @@ describe('AccountBalanceForm', () => {
 
 function mountForm(balanceToCorrect?: Balance) {
   return mountSuspended(AccountBalanceForm, {
+    attachTo: document.body,
     props: {
       account,
       currentDate: '2026-09-06',

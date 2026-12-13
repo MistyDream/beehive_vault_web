@@ -421,6 +421,7 @@
     }
   },
   "accounts": {
+    "error_summary": "Corrigez les champs suivants.",
     "overline": "Sources du patrimoine",
     "title": "Comptes",
     "description": "Consultez les soldes de vos comptes et leur répartition.",

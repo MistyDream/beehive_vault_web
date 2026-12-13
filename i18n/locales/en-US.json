@@ -421,6 +421,7 @@
     }
   },
   "accounts": {
+    "error_summary": "Correct the following fields.",
     "overline": "Wealth sources",
     "title": "Accounts",
     "description": "Review account balances and how they are grouped.",

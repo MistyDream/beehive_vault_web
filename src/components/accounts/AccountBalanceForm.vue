@@ -22,10 +22,11 @@
     >
       {{ submissionError }}
     </div>
+    <AccountErrorSummary :field-ids="fieldIds" :errors="fieldErrors" />
 
     <div class="account-balance-form__fields">
       <BHTextInput
-        id="account-balance-amount"
+        :id="fieldIds.amount"
         v-model="amount"
         name="amount"
         inputmode="decimal"
@@ -39,7 +40,7 @@
       />
 
       <BHDateInput
-        id="account-balance-date"
+        :id="fieldIds.balanceDate"
         v-model="balanceDate"
         :label="t('accounts.balance.date')"
         :max="currentDate"
@@ -137,6 +138,10 @@ const fieldErrors = reactive({
 });
 
 type FieldName = keyof typeof fieldErrors;
+const fieldIds = {
+  amount: 'account-balance-amount',
+  balanceDate: 'account-balance-date',
+} satisfies Record<FieldName, string>;
 
 // Matches an optional minus sign, integer digits, and an optional dot or comma
 // followed by one to four decimal digits. It contains no capture groups.
@@ -168,8 +173,11 @@ const fieldErrorMappings: ReadonlyArray<ApiFieldErrorMapping<FieldName>> = [
     translationKey: 'accounts.balance.error.date_invalid',
   },
 ];
-const { applyApiFieldErrors, clearFieldErrors, focusFirstInvalidField } =
-  useApiFormErrors(fieldErrors, fieldErrorMappings, formElement);
+const { applyApiFieldErrors, clearFieldErrors, focusErrors } = useApiFormErrors(
+  fieldErrors,
+  fieldErrorMappings,
+  formElement,
+);
 
 const correction = computed<UpdateBalanceRequest>(() => {
   const original = props.balanceToCorrect;
@@ -233,7 +241,7 @@ async function submit(): Promise<void> {
   clearErrors();
 
   if (!validate()) {
-    await focusFirstInvalidField();
+    await focusErrors();
     return;
   }
 
@@ -270,7 +278,7 @@ async function submit(): Promise<void> {
   }
 
   if (Object.values(fieldErrors).some(Boolean)) {
-    await focusFirstInvalidField();
+    await focusErrors();
   }
 }
 

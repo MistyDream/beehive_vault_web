@@ -12,10 +12,11 @@
     <div v-if="submissionError" class="account-edit-form__error" role="alert">
       {{ submissionError }}
     </div>
+    <AccountErrorSummary :field-ids="fieldIds" :errors="fieldErrors" />
 
     <div class="account-edit-form__fields">
       <BHTextInput
-        id="account-edit-name"
+        :id="fieldIds.name"
         v-model="name"
         name="name"
         autocomplete="off"
@@ -27,7 +28,7 @@
       />
 
       <BHSelect
-        id="account-edit-kind"
+        :id="fieldIds.kind"
         v-model="kind"
         name="kind"
         :label="t('accounts.edit.kind')"
@@ -39,7 +40,7 @@
       />
 
       <BHSelect
-        id="account-edit-institution"
+        :id="fieldIds.institutionId"
         v-model="institutionId"
         name="institutionId"
         :label="t('accounts.edit.institution')"
@@ -109,6 +110,11 @@ const fieldErrors = reactive({
 });
 
 type FieldName = keyof typeof fieldErrors;
+const fieldIds = {
+  name: 'account-edit-name',
+  kind: 'account-edit-kind',
+  institutionId: 'account-edit-institution',
+} satisfies Record<FieldName, string>;
 
 const fieldErrorMappings: ReadonlyArray<ApiFieldErrorMapping<FieldName>> = [
   {
@@ -130,8 +136,11 @@ const fieldErrorMappings: ReadonlyArray<ApiFieldErrorMapping<FieldName>> = [
     translationKey: 'accounts.edit.error.institution_invalid',
   },
 ];
-const { applyApiFieldErrors, clearFieldErrors, focusFirstInvalidField } =
-  useApiFormErrors(fieldErrors, fieldErrorMappings, formElement);
+const { applyApiFieldErrors, clearFieldErrors, focusErrors } = useApiFormErrors(
+  fieldErrors,
+  fieldErrorMappings,
+  formElement,
+);
 
 const allowedKinds = computed(() =>
   isLiabilityAccountKind(props.account.kind)
@@ -164,7 +173,7 @@ async function submit(): Promise<void> {
   clearErrors();
 
   if (!validate()) {
-    await focusFirstInvalidField();
+    await focusErrors();
     return;
   }
 
@@ -189,7 +198,7 @@ async function submit(): Promise<void> {
     isSubmitting.value = false;
   }
 
-  if (Object.values(fieldErrors).some(Boolean)) await focusFirstInvalidField();
+  if (Object.values(fieldErrors).some(Boolean)) await focusErrors();
 }
 
 function validate(): boolean {

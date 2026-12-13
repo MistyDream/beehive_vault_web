@@ -27,6 +27,7 @@
       <NuxtPage />
     </NuxtLayout>
   </ActiveHouseholdGate>
+  <BHToaster />
 </template>
 
 <script setup lang="ts">

@@ -172,6 +172,40 @@ describe('AccountEditForm', () => {
     expect(wrapper.text()).not.toContain('Untranslated');
   });
 
+  it('links multiple API errors in field order after reactivation', async () => {
+    update.mockRejectedValue(
+      new ApiError({
+        type: 'urn:beehive-vault:problem:validation-error',
+        title: 'Request validation failed',
+        status: 422,
+        code: 'validation_error',
+        errors: [
+          { pointer: '#/institutionId', code: 'invalid_institution' },
+          { pointer: '#/name', code: 'invalid_length' },
+        ].map((error) => ({
+          ...error,
+          location: 'body',
+          detail: 'Private detail',
+        })),
+      }),
+    );
+    const wrapper = await mountForm();
+    await wrapper.get('#account-edit-name').setValue('Updated account');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    const summary = wrapper.get('[role="alert"][tabindex="-1"]');
+    expect(document.activeElement).toBe(summary.element);
+    expect(summary.text()).not.toContain('Private detail');
+    expect(summary.findAll('a').map((link) => link.attributes('href'))).toEqual(
+      ['#account-edit-name', '#account-edit-institution'],
+    );
+    await summary.get('a[href="#account-edit-institution"]').trigger('click');
+    expect(document.activeElement).toBe(
+      wrapper.get('#account-edit-institution').element,
+    );
+  });
+
   it('keeps values and allows retry after a network failure', async () => {
     const updatedAccount = { ...account, name: 'Updated account' };
     update

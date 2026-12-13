@@ -328,7 +328,7 @@ const formatDate = (date: DateString) =>
   dateFormatter.value.format(new Date(`${date}T00:00:00Z`));
 
 onMounted(() => {
-  titleElement.value?.focus();
+  if (document.activeElement === document.body) titleElement.value?.focus();
 });
 
 watch(
