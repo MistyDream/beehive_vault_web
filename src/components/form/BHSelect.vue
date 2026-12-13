@@ -86,11 +86,10 @@ const model = defineModel<string>({ default: '' });
   @apply enabled:hover:border-theme-text-primary;
   @apply focus-visible:border-transparent focus-visible:outline-none;
   @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
-  @apply disabled:cursor-not-allowed disabled:opacity-60;
+  @apply disabled:cursor-not-allowed disabled:border-dashed disabled:bg-theme-bg-elevated disabled:text-theme-text-secondary;
   transition:
     border-color 150ms ease-out,
-    box-shadow 150ms ease-out,
-    opacity 150ms ease-out;
+    box-shadow 150ms ease-out;
 }
 
 .bh-select__control.is-invalid {

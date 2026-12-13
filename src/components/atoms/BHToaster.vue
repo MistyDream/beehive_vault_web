@@ -34,6 +34,11 @@ const { isDark } = useTheme();
 </script>
 
 <style>
+/* Keep Sonner's stack movement without fading newly announced text. */
+[data-sonner-toast][data-visible='true'] {
+  transition-property: transform, height, box-shadow;
+}
+
 /* Sonner keeps both the toast and its close button tabbable at zero opacity. */
 [data-sonner-toast][data-visible='false'],
 [data-sonner-toast][data-removed='true'] {

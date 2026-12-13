@@ -589,6 +589,8 @@ describe('statement confirmation', () => {
       button.focus();
       expect(document.activeElement).toBe(button);
       expect(getComputedStyle(notification).opacity).toBe('1');
+      const { transitionProperty, transition } = getComputedStyle(notification);
+      expect(transitionProperty || transition).not.toContain('opacity');
       expect(getComputedStyle(notification).visibility).not.toBe('hidden');
       expect(getComputedStyle(button).opacity).not.toBe('0');
       expect(button.classList.contains('focus-visible:!outline')).toBe(true);

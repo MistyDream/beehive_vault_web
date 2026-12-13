@@ -138,18 +138,15 @@ html.theme-switching *::after {
   transition-timing-function: ease-out !important;
 }
 
-/* ─── Page transitions ─── */
+/* Pages can receive focus as soon as they mount. Keep text fully opaque. */
 
 .page-enter-active,
 .page-leave-active {
-  transition:
-    opacity 200ms ease-out,
-    transform 200ms ease-out;
+  transition: transform 200ms ease-out;
 }
 
 .page-enter-from,
 .page-leave-to {
-  opacity: 0;
   transform: translateY(8px);
 }
 

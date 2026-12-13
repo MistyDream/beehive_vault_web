@@ -5,8 +5,16 @@ import {
   mountSuspended,
   registerEndpoint,
 } from '@nuxt/test-utils/runtime';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import { nextTick, reactive } from 'vue';
 import { compileStyleAsync, parse } from 'vue/compiler-sfc';
 import { createI18n } from 'vue-i18n';
 import tailwindcss from 'tailwindcss';
@@ -22,6 +30,8 @@ import {
   BHMobileNavigation,
   BHModal,
   BHNavigationLink,
+  BHSelect,
+  CsvClassification,
   CurrentMonthSummary,
   HouseholdMenu,
   HouseholdSelectionScreen,
@@ -33,6 +43,7 @@ import {
 } from '#components';
 import App from '~/app.vue';
 import TransactionDetail from '~/pages/transactions/[operationType]/[operationId].vue';
+import type { CsvChoice } from '~/types/csv';
 import type { TransactionOperation } from '~/types/transaction';
 import { resizeViewport, screens } from './viewport';
 
@@ -61,6 +72,7 @@ beforeAll(async () => {
     BHMobileNavigation,
     BHModal,
     BHNavigationLink,
+    BHSelect,
     CurrentMonthSummary,
     HouseholdMenu,
     HouseholdSelectionScreen,
@@ -248,6 +260,58 @@ function style(selector: string) {
   expect(element, selector).toBeTruthy();
   return getComputedStyle(element!);
 }
+
+it.each([390, 1440])(
+  'keeps page and dialog text opaque during transitions at %i px',
+  async (width) => {
+    resizeViewport(width, 900);
+    const globalStyles = document.createElement('style');
+    globalStyles.textContent = readFileSync('src/assets/css/main.css', 'utf8');
+    document.head.append(globalStyles);
+    onTestFinished(() => globalStyles.remove());
+    const wrapper = await mountSuspended(App, {
+      route: '/accounts/daily',
+      attachTo: document.body,
+    });
+    const action = '.account-detail__update-balance';
+    await vi.waitFor(() => expect(wrapper.find(action).exists()).toBe(true));
+    await wrapper.get(action).trigger('click');
+
+    // Vue Test Utils stubs transitions. Apply their endpoints to the real roots.
+    for (const [selector, name] of [
+      ['.account-detail-page', 'page'],
+      ['.bh-modal', 'modal'],
+    ] as const) {
+      const root = document.querySelector(selector)!;
+      for (const phase of ['enter', 'leave']) {
+        const active = `${name}-${phase}-active`;
+        const state = `${name}-${phase}-${phase === 'enter' ? 'from' : 'to'}`;
+        root.classList.add(active, state);
+        expect.soft(getComputedStyle(root).opacity || '1', state).toBe('1');
+        root.classList.remove(active, state);
+      }
+    }
+  },
+);
+
+it('keeps the effect selector opaque when a nature enables it', async () => {
+  const choice = reactive<CsvChoice>({
+    selected: true,
+    nature: '',
+    effect: '',
+  });
+  const wrapper = await mountSuspended(CsvClassification, {
+    attachTo: document.body,
+    props: { suffix: 2, modelValue: choice },
+  });
+  const select = wrapper.get<HTMLSelectElement>('#csv-effect-2').element;
+  expect(select.disabled).toBe(true);
+  expect.soft(getComputedStyle(select).opacity || '1').toBe('1');
+  await wrapper.get('#csv-nature-2').setValue('expense');
+  expect(select.disabled).toBe(false);
+  expect(getComputedStyle(select).opacity || '1').toBe('1');
+  expect(getComputedStyle(select).transition).not.toContain('opacity');
+});
 
 function expectWrapping(selector: string) {
   expect(style(selector).whiteSpace, selector).not.toBe('nowrap');

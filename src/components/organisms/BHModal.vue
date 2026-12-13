@@ -228,43 +228,26 @@ onKeyStroke('Escape', (e) => {
   @apply border-t border-theme-border-secondary;
 }
 
-/* Overlay fade in/out */
-.modal-overlay-enter-active,
-.modal-overlay-leave-active {
+/* Only fade the backdrop. Release it when focus returns to the trigger. */
+.modal-overlay-enter-active {
   transition: opacity 200ms ease-out;
 }
 
-.modal-overlay-enter-from,
-.modal-overlay-leave-to {
+.modal-overlay-enter-from {
   opacity: 0;
 }
 
-/* Modal: mobile slides from bottom */
-.modal-enter-active,
-.modal-leave-active {
-  transition:
-    transform 250ms ease-out,
-    opacity 200ms ease-out;
+.modal-enter-active {
+  transition: transform 250ms ease-out;
 }
 
-.modal-enter-from,
-.modal-leave-to {
+.modal-enter-from {
   transform: translateY(100%);
-  opacity: 0;
 }
 
-/* Desktop: override to fade + scale */
 @media (min-width: 768px) {
-  .modal-enter-from,
-  .modal-leave-to {
+  .modal-enter-from {
     transform: translate(-50%, -50%) scale(0.95);
-    opacity: 0;
-  }
-
-  .modal-enter-to,
-  .modal-leave-from {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
   }
 }
 </style>
