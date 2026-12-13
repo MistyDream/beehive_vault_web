@@ -9,6 +9,7 @@
     "format": "prettier --write .",
     "generate": "nuxt generate",
     "test": "vitest run",
+    "test:mvp": "node test/e2e/run.mjs",
     "test:watch": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

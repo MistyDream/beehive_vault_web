@@ -11,6 +11,7 @@ import { createI18n } from 'vue-i18n';
 
 import App from '~/app.vue';
 import type { MonthlyFlowReport } from '~/types/report';
+import { focusReportLink } from '../e2e/browser.mjs';
 
 const { global: i18n } = createI18n({
   legacy: false,
@@ -331,6 +332,31 @@ describe('monthly report', () => {
     await vi.waitFor(() => expect(wrapper.find(origin).exists()).toBe(true));
     expect(document.activeElement).toBe(wrapper.get('h1').element);
     expect(scroll).not.toHaveBeenCalledWith(0, 480);
+  });
+
+  it('selects MVP report links by their labels even with swapped destinations', async () => {
+    report.income.categories[0]!.categoryId = null;
+    report.income.categories[0]!.categoryName = null;
+    const wrapper = await openReport();
+    const [income, expenses] = wrapper.findAll('.report-totals a');
+    const href = income!.attributes('href');
+    income!.element.setAttribute('href', expenses!.attributes('href'));
+    expenses!.element.setAttribute('href', href);
+
+    const incomeLabel = i18n.t('categories.kinds.income');
+    const expenseLabel = i18n.t('categories.kinds.expense');
+    const uncategorized = i18n.t('transactions.uncategorized');
+    focusReportLink(incomeLabel);
+    expect(document.activeElement).toBe(income!.element);
+    focusReportLink(expenseLabel);
+    expect(document.activeElement).toBe(expenses!.element);
+    const rows = wrapper.findAll('.report-row');
+    focusReportLink(expenseLabel, 'Food');
+    expect(document.activeElement).toBe(rows[0]!.element);
+    focusReportLink(expenseLabel, uncategorized);
+    expect(document.activeElement).toBe(rows[1]!.element);
+    focusReportLink(incomeLabel, uncategorized);
+    expect(document.activeElement).toBe(rows[2]!.element);
   });
 
   it('keeps focus and scroll when editing the year during a delayed return', async () => {
