@@ -15,7 +15,7 @@
 
 - Navigation sur ordinateur et mobile, thèmes clair et sombre avec choix local, interface en français et en anglais.
 - [Foyer actif](active-household.md) avec création, sélection, mémorisation locale et changement de foyer. Le client vérifie le dernier choix dans la liste des foyers au démarrage. Les URL de page restent indépendantes du foyer.
-- Le [client HTTP](../src/plugins/api.ts) appelle `/api/…` sur la même origine. Le [proxy Nuxt](../server/api/%5B...path%5D.ts) relaie vers `/v1/…`. Les routes ci-dessous sont celles de l’API. Les erreurs métier suivent les Problem Details RFC 9457, avec `type`, `code` et les erreurs de champ. Les montants restent des chaînes décimales exactes.
+- Le [client HTTP](../src/plugins/api.ts) utilise le préfixe `/api` sur la même origine. Le [proxy Nuxt](../server/api/%5B...path%5D.ts) relaie les requêtes vers la version 1 de l’API. Les routes ci-dessous sont celles de l’API. Les erreurs métier suivent les Problem Details RFC 9457, avec `type`, `code` et les erreurs de champ. Les montants restent des chaînes décimales exactes.
 
 ### Vue d’ensemble et patrimoine
 
@@ -53,7 +53,7 @@ Les revenus, les dépenses et chaque catégorie ouvrent Transactions avec `dateF
 
 ## Conçu — session
 
-La [maquette de session](session.md) de Web #25 simule connexion, reprise, expiration et déconnexion. Les [tests de la maquette](../test/unit/session-wireframe.spec.ts) portent sur le prototype hors ligne. Le contrat `/v1/session` reste une proposition. Aujourd’hui, `GET /v1/households` retourne tous les foyers de l’installation locale sans authentification ni contrôle d’accès par personne. La planification de ce chantier commun reste à décider.
+La [maquette de session](session.md) de Web #25 simule connexion, reprise, expiration et déconnexion. Les [tests de la maquette](../test/unit/session-wireframe.spec.ts) portent sur le prototype hors ligne. Le [contrat de session proposé dans API #15](https://github.com/MistyDream/beehive_vault_api/blob/22abf93a8bbe29df2b1dc99e5adc9316dbd9d41f/docs/client-contracts.md#authentification-et-accès-aux-foyers) n’est pas implémenté. Aujourd’hui, `GET /v1/households` retourne tous les foyers de l’installation locale sans authentification ni contrôle d’accès par personne. La planification de ce chantier commun reste à décider.
 
 ## Validation du MVP en cours
 
