@@ -94,6 +94,7 @@ withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>();
 const { t, locale } = useI18n();
+useHead({ title: () => t('household.creation.title') });
 const { create } = useHouseholdApi();
 const { activate } = useActiveHousehold();
 const toast = useToast();
@@ -188,6 +189,8 @@ async function submit(): Promise<void> {
   } finally {
     isSubmitting.value = false;
   }
+
+  if (Object.values(fieldErrors).some(Boolean)) await focusFirstInvalidField();
 }
 
 function validate(): boolean {
@@ -238,7 +241,7 @@ function getSupportedValues(
 }
 
 .household-creation-form h1 {
-  @apply text-2xl font-medium text-theme-text-primary focus:outline-none;
+  @apply text-2xl font-medium text-theme-text-primary;
 }
 
 .household-creation-form__description {

@@ -81,11 +81,11 @@ const model = defineModel<string>({ default: '' });
 }
 
 .bh-select__control {
-  @apply min-h-11 w-full appearance-none rounded-control border border-theme-border-primary;
+  @apply min-h-11 w-full appearance-none rounded-control border border-theme-text-muted;
   @apply bg-theme-bg-primary py-2 pl-3 pr-10 text-sm text-theme-text-primary;
-  @apply enabled:hover:border-theme-border-secondary;
+  @apply enabled:hover:border-theme-text-primary;
   @apply focus-visible:border-transparent focus-visible:outline-none;
-  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
   @apply disabled:cursor-not-allowed disabled:opacity-60;
   transition:
     border-color 150ms ease-out,

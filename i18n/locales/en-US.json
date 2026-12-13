@@ -52,6 +52,7 @@
     "clear_selection": "Clear selection"
   },
   "toast": {
+    "close": "Close notification",
     "coming_soon": "Coming soon",
     "error": {
       "generic": "Something went wrong"
@@ -465,6 +466,7 @@
       }
     },
     "detail": {
+      "title": "Account details",
       "back": "Back to accounts",
       "archived": "Archived",
       "edit": "Edit account",

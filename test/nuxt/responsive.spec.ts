@@ -21,12 +21,14 @@ import {
   BHFormField,
   BHMobileNavigation,
   BHModal,
+  BHNavigationLink,
   CurrentMonthSummary,
   HouseholdMenu,
   HouseholdSelectionScreen,
   InstitutionBreakdown,
   MobileMoreMenu,
   MonthlyFlowSankey,
+  NetWorthHistoryContent,
   TransactionListItem,
 } from '#components';
 import App from '~/app.vue';
@@ -58,12 +60,14 @@ beforeAll(async () => {
     BHFormField,
     BHMobileNavigation,
     BHModal,
+    BHNavigationLink,
     CurrentMonthSummary,
     HouseholdMenu,
     HouseholdSelectionScreen,
     InstitutionBreakdown,
     MobileMoreMenu,
     MonthlyFlowSankey,
+    NetWorthHistoryContent,
     TransactionDetail,
     TransactionListItem,
   ]) {
@@ -80,11 +84,51 @@ beforeAll(async () => {
       postcssPlugins: [tailwindcss('./tailwind.config.js')],
     });
     expect(errors).toEqual([]);
+    if (component === BHDateInput) {
+      expect(code).toContain('border-color: rgb(var(--color-text-muted)');
+    }
     sheet.textContent += code;
   }
   document.head.append(sheet);
 });
 afterAll(() => sheet.remove());
+
+function compiledRules() {
+  return Array.from(sheet.sheet!.cssRules).filter(
+    (rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,
+  );
+}
+
+it('marks active navigation, periods and dates without relying on color', () => {
+  const rules = compiledRules();
+  for (const state of ['.is-active', '[aria-pressed', 'tr[aria-current']) {
+    const marked = rules.some(
+      (rule) =>
+        rule.selectorText.includes(state) &&
+        rule.style.textDecorationLine === 'underline',
+    );
+    expect(marked, state).toBe(true);
+  }
+});
+
+it('uses contrasting focus rings in compiled styles', () => {
+  const rules = compiledRules();
+  for (const selector of [
+    '.bh-button',
+    '.bh-date-input__input',
+    '.account-list__row',
+  ]) {
+    const focus = rules.find(
+      (rule) =>
+        rule.selectorText.startsWith(selector) &&
+        rule.selectorText.includes(':focus-visible') &&
+        rule.style.getPropertyValue('--tw-ring-color'),
+    );
+    expect(focus?.style.getPropertyValue('--tw-ring-color')).toContain(
+      '--color-accent-primary-strong',
+    );
+  }
+});
 
 const household = {
   id: 'personal',
@@ -236,6 +280,10 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   }
   await nextTick();
   const choice = wrapper.get('.household-selection-screen__choice');
+  expect(document.activeElement).toBe(wrapper.get('h1').element);
+  await vi.waitFor(() =>
+    expect(document.title).toContain(wrapper.get('h1').text()),
+  );
   expect(choice.text()).toContain(household.name);
   expectWrapping('.household-selection-screen__details strong');
   await choice.trigger('click');
@@ -243,6 +291,8 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     expect(wrapper.find('.account-composition__row').exists()).toBe(true),
   );
   expect(style('.account-composition__details small').display).toBe('block');
+  expect(document.activeElement).toBe(wrapper.get('h1').element);
+  expect(document.title).toContain(wrapper.get('h1').text());
   const signedAmount = '-9 876 543 210,12 €';
   expect(
     wrapper.findAll('.net-worth-summary dd').map((value) => value.text()),
@@ -301,6 +351,7 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   expect(style('.bh-form-field').minWidth).toBe('0px');
   await follow(`${nav} a[href="/"]`, '.current-month-summary__report-link');
   await follow('.current-month-summary__report-link', '.report-row');
+  expect(document.title).toContain(wrapper.get('h1').text());
   expect(style('.sankey').display).toBe(mobile ? 'none' : 'block');
   expect(wrapper.get('.report-row').attributes('href')).toBe(
     wrapper.get('figure a').attributes('href'),
@@ -312,6 +363,38 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     nature: 'expense',
     uncategorized: 'true',
   });
+});
+
+it('names the household menu and supports Escape and Tab during opening', async () => {
+  resizeViewport(1440, 900);
+  const wrapper = await mountSuspended(App, {
+    route: '/accounts',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('.account-list__row').exists()).toBe(true),
+  );
+  const trigger = wrapper.get<HTMLButtonElement>('.household-menu__trigger');
+  trigger.element.focus();
+  for (const key of ['Escape', 'Tab']) {
+    await trigger.trigger('keydown.down');
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+    const items = menu.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(items[0]));
+    expect(menu.getAttribute('aria-label')).toContain(household.name);
+    items[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+    );
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true }),
+    );
+    await nextTick();
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    // The browser continues Tab navigation from the trigger, outside the portal.
+    expect(document.activeElement).toBe(trigger.element);
+    expect(menu.hasAttribute('inert')).toBe(true);
+  }
 });
 
 it('keeps focus in the household menu when the overview finishes loading', async () => {
@@ -422,6 +505,8 @@ it('keeps the balance draft and actions in a shrinking visual viewport', async (
   trigger.element.focus();
   await trigger.trigger('click');
   const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  const date = dialog.querySelector<HTMLInputElement>('input[type="date"]')!;
+  expect(date.required).toBe(true);
   const field = dialog.querySelector<HTMLInputElement>('[name="amount"]')!;
   field.focus();
   const reveal = vi.spyOn(field, 'scrollIntoView');

@@ -118,7 +118,9 @@ describe('HouseholdCreationForm', () => {
         ],
       }),
     );
-    const wrapper = await mountSuspended(HouseholdCreationForm);
+    const wrapper = await mountSuspended(HouseholdCreationForm, {
+      attachTo: document.body,
+    });
 
     await wrapper.get('#household-name').setValue('Personal household');
     await wrapper.get('form').trigger('submit');
@@ -126,6 +128,9 @@ describe('HouseholdCreationForm', () => {
 
     expect(wrapper.get('#household-timezone-error').text()).toBe(
       'household.creation.error.timezone_invalid',
+    );
+    expect(document.activeElement).toBe(
+      wrapper.get('#household-timezone').element,
     );
     expect(wrapper.text()).not.toContain('Untranslated');
   });

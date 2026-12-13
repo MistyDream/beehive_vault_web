@@ -507,6 +507,12 @@ describe('transaction form', () => {
     const wrapper = await openCreationFromSecondPage(route);
     const form = wrapper.get('.transaction-form');
     await form.get('[value="transfer"]').setValue();
+    for (const role of ['source', 'destination']) {
+      const date = form.get(`#transaction-${role}-bookingDate`);
+      expect(date.attributes('required')).toBeDefined();
+      const label = form.get(`label[for="${date.attributes('id')}"]`);
+      expect(label.text()).toContain('Date');
+    }
     expect(form.find('[name="effect"]').exists()).toBe(false);
     expect(form.find('[name="categoryId"]').exists()).toBe(false);
     expect(form.text()).not.toContain(archivedAccount.name);
@@ -957,6 +963,9 @@ describe('transaction form', () => {
     const form = wrapper.get('.transaction-form');
     await form.trigger('submit');
     const summary = form.get('[role="alert"][tabindex="-1"]');
+    expect(form.get('#transaction-bookingDate').attributes()).toHaveProperty(
+      'required',
+    );
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(summary.element),
     );
@@ -1156,6 +1165,17 @@ describe('individual operation deletion', () => {
         expect(dialog()).toBeNull();
         expect(document.activeElement).toBe(button.element);
       });
+      await button.trigger('click');
+      await vi.waitFor(() =>
+        expect(dialog()?.contains(document.activeElement)).toBe(true),
+      );
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await vi.waitFor(() => {
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(button.element);
+      });
       expect(deletions).toEqual([]);
       expect(writes).toEqual([]);
       expect(transferWrites).toEqual([]);
@@ -1341,11 +1361,17 @@ describe('individual operation deletion', () => {
         expect(dialog()?.querySelector('[role="alert"]')).toBeTruthy(),
       );
       expect(dialog()?.textContent).not.toContain('Internal deletion details');
+      expect(document.activeElement).toBe(
+        dialog()?.querySelector('[role="alert"]'),
+      );
       expect(useRouter().currentRoute.value.path).toBe(`/transactions${path}`);
       rejectWrite = false;
       const release = deferWrite();
       confirm()?.click();
       await vi.waitFor(() => expect(confirm()?.disabled).toBe(true));
+      expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain(
+        'Suppression',
+      );
       release();
       await vi.waitFor(() =>
         expect(wrapper.findAll('.transaction-row')).toHaveLength(3),

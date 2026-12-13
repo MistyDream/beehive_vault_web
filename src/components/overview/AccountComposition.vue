@@ -146,7 +146,7 @@ const accountNames = (group: AccountCompositionGroup): string =>
   @apply grid min-h-16 grid-cols-[auto_minmax(0,1fr)_fit-content(45%)_auto] items-center gap-3;
   @apply -mx-2 rounded-control px-2 py-3 text-theme-text-primary no-underline;
   @apply hover:bg-theme-bg-elevated;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .account-composition__icon {

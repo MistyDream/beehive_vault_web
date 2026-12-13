@@ -138,8 +138,8 @@ function shift(offset: number) {
 
 .report-period,
 .report-picker input {
-  @apply min-h-11 rounded-control border border-theme-border-primary bg-theme-bg-card px-2 text-sm;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply min-h-11 rounded-control border border-theme-text-muted bg-theme-bg-card px-2 text-sm;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .report-period {

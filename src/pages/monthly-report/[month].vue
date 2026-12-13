@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 const { t } = useI18n();
+useHead({ title: () => t('monthly_report.title') });
 const localePath = useLocalePath();
 const route = useRoute();
 const household = useActiveHousehold().activeHousehold.value;
@@ -67,7 +68,7 @@ function openMonth(value: string) {
 }
 
 .monthly-report h1 {
-  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold sm:text-3xl;
 }
 
 .report-message {

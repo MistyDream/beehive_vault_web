@@ -157,7 +157,9 @@ describe('AccountEditForm', () => {
       }),
     );
     const wrapper = await mountForm();
-
+    const select = wrapper.get<HTMLSelectElement>('#account-edit-institution');
+    const enabledOnFocus = vi.fn(() => !select.element.disabled);
+    select.element.addEventListener('focus', enabledOnFocus);
     await wrapper.get('#account-edit-name').setValue('Updated account');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -165,6 +167,8 @@ describe('AccountEditForm', () => {
     expect(wrapper.get('#account-edit-institution-error').text()).toBe(
       'accounts.edit.error.institution_invalid',
     );
+    expect(enabledOnFocus).toHaveReturnedWith(true);
+    expect(document.activeElement).toBe(select.element);
     expect(wrapper.text()).not.toContain('Untranslated');
   });
 
@@ -223,6 +227,7 @@ describe('AccountEditForm', () => {
 
 function mountForm(accountOverride: Account = account) {
   return mountSuspended(AccountEditForm, {
+    attachTo: document.body,
     props: {
       account: accountOverride,
       institutions,

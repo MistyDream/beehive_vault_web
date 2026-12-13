@@ -61,6 +61,7 @@ definePageMeta({
 });
 
 const { t } = useI18n();
+useHead({ title: () => t('institution_report.title') });
 const localePath = useLocalePath();
 const { activeHousehold } = useActiveHousehold();
 const reports = useReportApi();

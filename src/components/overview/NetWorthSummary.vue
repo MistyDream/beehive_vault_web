@@ -39,7 +39,7 @@
     <NuxtLink
       id="net-worth-history"
       :to="localePath('/net-worth/history')"
-      class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-theme-accent-secondary-strong focus-visible:ring-2 focus-visible:ring-theme-accent-primary"
+      class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-theme-accent-secondary-strong focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong"
     >
       {{ t('history.open') }}
       <LucideArrowRight :size="18" aria-hidden="true" />

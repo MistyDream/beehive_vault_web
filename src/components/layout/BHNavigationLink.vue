@@ -32,4 +32,8 @@ defineProps<Props>();
 .bh-navigation-link__icon {
   @apply inline-flex shrink-0;
 }
+
+.bh-navigation-link.is-active .bh-navigation-link__label {
+  @apply underline underline-offset-4;
+}
 </style>

@@ -119,11 +119,11 @@ const mobileNavigationItems = computed<NavigationItem[]>(() => [
   @apply bg-theme-accent-primary text-theme-text-on-accent-primary;
   @apply font-medium text-sm no-underline;
   @apply transition-transform duration-150;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary focus-visible:ring-offset-2;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong focus-visible:ring-offset-2;
 }
 
 .app-shell__main {
-  @apply min-w-0 flex-1 focus:outline-none lg:ml-64;
+  @apply min-w-0 flex-1 lg:ml-64;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   overflow-wrap: anywhere;
 }

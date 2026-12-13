@@ -32,6 +32,9 @@
               },
             }"
           >
+            <span class="sr-only">{{
+              t('overview.current_month.income')
+            }}</span>
             <BHCurrencyDisplay
               :amount="report.income.total"
               :currency="report.currency"
@@ -53,6 +56,9 @@
               },
             }"
           >
+            <span class="sr-only">{{
+              t('overview.current_month.expenses')
+            }}</span>
             <BHCurrencyDisplay
               :amount="report.expenses.total"
               :currency="report.currency"
@@ -185,8 +191,8 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 .current-month-summary__report-link {
   @apply inline-flex min-h-11 items-center gap-1 rounded-md;
   @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
-  @apply hover:text-theme-accent-primary;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply hover:underline;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .current-month-summary__totals {
@@ -212,7 +218,7 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
 .current-month-summary__metric dd > a {
   @apply inline-flex min-h-11 min-w-11 max-w-full items-center rounded-md text-theme-text-primary no-underline;
   @apply hover:text-theme-accent-primary-strong;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .current-month-summary__metric :deep(.bh-currency-display) {
@@ -235,7 +241,7 @@ const categoryTransactionsTo = (category: MonthlyFlowCategory) => ({
   @apply -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-2;
   @apply text-sm text-theme-text-primary no-underline;
   @apply hover:bg-theme-bg-elevated;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .current-month-summary__category :deep(.bh-currency-display) {

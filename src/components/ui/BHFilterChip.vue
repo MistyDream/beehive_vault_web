@@ -42,7 +42,7 @@ function handleClick() {
   @apply bg-theme-bg-elevated px-3 py-2;
   @apply text-sm font-medium text-theme-text-primary;
   @apply focus-visible:outline-none focus-visible:ring-2;
-  @apply focus-visible:ring-theme-accent-primary focus-visible:ring-offset-2;
+  @apply focus-visible:ring-theme-accent-primary-strong focus-visible:ring-offset-2;
   @apply focus-visible:ring-offset-theme-bg-primary;
   @apply disabled:cursor-not-allowed disabled:opacity-60;
   transition:

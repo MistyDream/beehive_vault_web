@@ -69,6 +69,9 @@ describe('AccountForm', () => {
     expect(wrapper.get('#account-balance-date').attributes('max')).toBe(
       '2026-09-05',
     );
+    expect(wrapper.get('#account-balance-date').attributes()).toHaveProperty(
+      'required',
+    );
   });
 
   it('creates an account with normalized values and no monetary conversion', async () => {
@@ -150,7 +153,9 @@ describe('AccountForm', () => {
       }),
     );
     const wrapper = await mountForm();
-
+    const date = wrapper.get<HTMLInputElement>('#account-balance-date');
+    const enabledOnFocus = vi.fn(() => !date.element.disabled);
+    date.element.addEventListener('focus', enabledOnFocus);
     await wrapper.get('#account-name').setValue('Checking account');
     await wrapper.get('#account-initial-balance').setValue('1200');
     await wrapper.get('form').trigger('submit');
@@ -159,6 +164,8 @@ describe('AccountForm', () => {
     expect(wrapper.get('#account-balance-date-error').text()).toBe(
       'accounts.creation.error.date_future',
     );
+    expect(enabledOnFocus).toHaveReturnedWith(true);
+    expect(document.activeElement).toBe(date.element);
     expect(wrapper.text()).not.toContain('Untranslated');
   });
 
@@ -174,6 +181,7 @@ describe('AccountForm', () => {
 
 function mountForm() {
   return mountSuspended(AccountForm, {
+    attachTo: document.body,
     props: {
       household,
       institutions,

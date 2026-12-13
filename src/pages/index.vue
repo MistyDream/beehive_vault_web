@@ -2,7 +2,7 @@
   <div class="overview-page">
     <header class="overview-page__header">
       <p>{{ t('overview.today') }}</p>
-      <h1>{{ t('overview.title') }}</h1>
+      <h1 ref="title" tabindex="-1">{{ t('overview.title') }}</h1>
     </header>
 
     <div
@@ -53,9 +53,11 @@
 
 <script setup lang="ts">
 const { t } = useI18n();
+useHead({ title: () => t('overview.title') });
 const errorTitleId = useId();
 const localePath = useLocalePath();
 const route = useRoute();
+const title = ref<HTMLElement>();
 
 const { activeHousehold } = useActiveHousehold();
 const reportApi = useReportApi();
@@ -93,6 +95,7 @@ const {
 useRefreshOnOperationChange(household.id, 'balances', refresh);
 
 onMounted(() => {
+  if (!route.hash) title.value?.focus();
   const stopWaiting = watchPostEffect((onCleanup) => {
     if (route.hash !== '#by-institution' || error.value) return stopWaiting();
 

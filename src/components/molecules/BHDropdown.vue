@@ -53,6 +53,8 @@
           !isPositioned && { visibility: 'hidden' },
         ]"
         role="menu"
+        :aria-label="menuLabel"
+        :inert="!isOpen"
         tabindex="-1"
         @keydown="handleMenuKeydown"
       >
@@ -109,6 +111,7 @@ import {
 import type { NavigationLink } from '~/types/navigation-link';
 
 interface Props {
+  menuLabel: string;
   modelValue?: boolean;
   disabled?: boolean;
   placement?:
@@ -177,7 +180,7 @@ const focusableItems = () =>
       !!el && !el.hasAttribute('disabled') && el.tabIndex !== -1,
   );
 
-const { start: scheduleOpenEnd } = useTimeoutFn(
+const { start: scheduleOpenEnd, stop: cancelOpenEnd } = useTimeoutFn(
   () => {
     isAnimating.value = false;
   },
@@ -185,7 +188,7 @@ const { start: scheduleOpenEnd } = useTimeoutFn(
   { immediate: false },
 );
 
-const { start: scheduleCloseEnd } = useTimeoutFn(
+const { start: scheduleCloseEnd, stop: cancelCloseEnd } = useTimeoutFn(
   () => {
     showMenu.value = false;
     isAnimating.value = false;
@@ -195,7 +198,8 @@ const { start: scheduleCloseEnd } = useTimeoutFn(
 );
 
 const open = () => {
-  if (props.disabled || isAnimating.value) return;
+  if (props.disabled || isOpen.value) return;
+  cancelCloseEnd();
   showMenu.value = true;
   isOpen.value = true;
   isAnimating.value = true;
@@ -203,7 +207,8 @@ const open = () => {
 };
 
 const close = () => {
-  if (isAnimating.value) return;
+  if (!isOpen.value) return;
+  cancelOpenEnd();
   isAnimating.value = true;
   isOpen.value = false;
   scheduleCloseEnd();
@@ -221,7 +226,7 @@ const handleItemSelect = (item: NavigationLink) => {
 };
 
 const handleToggle = () => {
-  if (props.disabled || isAnimating.value) return;
+  if (props.disabled) return;
   if (isOpen.value) {
     close();
   } else {
@@ -265,6 +270,8 @@ const handleMenuKeydown = (e: KeyboardEvent) => {
       break;
     case 'Tab':
       close();
+      // Let native Tab continue from the trigger instead of the teleported menu.
+      getTriggerButton()?.focus();
       break;
   }
 };
@@ -303,21 +310,27 @@ const transformOrigin = computed(() => {
 onClickOutside(
   triggerRef,
   () => {
-    if (isOpen.value && !isAnimating.value) close();
+    close();
   },
   { ignore: [floatingRef] },
 );
 
-watch(isOpen, async (newValue) => {
+watch(isOpen, (newValue) => {
   if (newValue) {
     emit('open');
-    await nextTick();
-    const focusable = focusableItems();
-    focusable[0]?.focus();
   } else {
     emit('close');
   }
 });
+
+// Floating UI keeps the menu hidden until it has computed its position.
+watch(
+  () => isOpen.value && isPositioned.value,
+  (visible) => {
+    if (visible) focusableItems()[0]?.focus();
+  },
+  { flush: 'post' },
+);
 
 watch(
   () => props.modelValue,
@@ -354,7 +367,7 @@ onMounted(() => {
   @apply px-4 py-2 rounded-lg;
   @apply border border-theme-border-secondary;
   @apply hover:bg-theme-bg-elevated transition-colors;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
   @apply disabled:opacity-50 disabled:cursor-not-allowed;
   @apply min-w-[200px];
 }
@@ -375,7 +388,7 @@ onMounted(() => {
   @apply min-w-[200px];
   @apply py-2;
   @apply z-50;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
   will-change: transform, opacity;
 }
 

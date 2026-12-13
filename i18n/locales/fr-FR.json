@@ -52,6 +52,7 @@
     "clear_selection": "Effacer la sélection"
   },
   "toast": {
+    "close": "Fermer la notification",
     "coming_soon": "Bientôt disponible",
     "error": {
       "generic": "Une erreur est survenue"
@@ -465,6 +466,7 @@
       }
     },
     "detail": {
+      "title": "Détail du compte",
       "back": "Retour aux comptes",
       "archived": "Archivé",
       "edit": "Modifier le compte",

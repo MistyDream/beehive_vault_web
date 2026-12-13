@@ -184,12 +184,12 @@ async function submit(): Promise<void> {
   } catch (cause) {
     if (!applyApiFieldErrors(cause)) {
       submissionError.value = t('accounts.edit.error.generic');
-    } else {
-      await focusFirstInvalidField();
     }
   } finally {
     isSubmitting.value = false;
   }
+
+  if (Object.values(fieldErrors).some(Boolean)) await focusFirstInvalidField();
 }
 
 function validate(): boolean {

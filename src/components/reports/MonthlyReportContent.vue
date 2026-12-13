@@ -293,7 +293,7 @@ onMounted(() => {
 
 .report-content a {
   @apply rounded-control no-underline hover:bg-theme-bg-elevated;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .report-totals {

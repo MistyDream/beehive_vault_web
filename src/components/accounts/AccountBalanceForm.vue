@@ -45,6 +45,7 @@
         :max="currentDate"
         :error="fieldErrors.balanceDate"
         :disabled="isSubmitting"
+        required
       />
     </div>
 

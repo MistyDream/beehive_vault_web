@@ -128,7 +128,7 @@ const currencyForGroup = (group: AccountCompositionGroup): CurrencyCode => {
   @apply grid min-h-16 grid-cols-[minmax(0,1fr)_fit-content(50%)_auto] items-center gap-3;
   @apply px-5 py-3 text-theme-text-primary no-underline md:px-6;
   @apply hover:bg-theme-bg-elevated;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary-strong;
 }
 
 .account-list__details,

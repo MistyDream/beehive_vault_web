@@ -69,6 +69,7 @@ const titleLabel = transferId
     ? 'transactions.form.edit'
     : 'transactions.form.add';
 const { t } = useI18n();
+useHead({ title: () => t(titleLabel) });
 const localePath = useLocalePath();
 const router = useRouter();
 const route = useRoute();
@@ -177,7 +178,7 @@ function saved(type: Operation['operationType'], id: string) {
 }
 
 .transaction-editor h1 {
-  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold sm:text-3xl;
 }
 
 [role='alert'] {

@@ -509,6 +509,50 @@ async function selectAndReview(wrapper: VueWrapper) {
 }
 
 describe('statement confirmation', () => {
+  it('announces pending, mixed and duplicate results in existing live regions', async () => {
+    result.rows.push({ ...valid, line: 4 });
+    const wrapper = await preview(csv + csv.slice(header.length));
+    const line = wrapper.get('#csv-line-3');
+    expect(line.attributes('aria-label')).toContain(valid.label);
+    await line.trigger('click');
+    expect(wrapper.get('form [role="status"]').text()).toContain(
+      '1 ligne sélectionnée',
+    );
+    await selectAndReview(wrapper);
+    const pending = wrapper.get('.csv-import [role="status"]');
+    const status = wrapper.get('form > p[role="status"]');
+    expect(status.attributes('aria-atomic')).toBe('true');
+    const form = wrapper.get('form');
+    duplicates = [4];
+    let release!: () => void;
+    barrier = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await form.trigger('submit');
+    expect(pending.text()).toContain('Import en cours');
+    expect(status.text()).toBe('');
+    release();
+    await vi.waitFor(() => expect(wrapper.get('h2').text()).toBe('Résultat'));
+    expect(document.activeElement).toBe(wrapper.get('h2').element);
+    expect(status.text()).toBe('1 ligne importée · 1 doublon');
+    const toast = document.querySelector(
+      '[aria-live="polite"] [data-sonner-toast]',
+    );
+    expect(toast?.textContent).toContain('Import terminé');
+    const close = toast?.querySelector('[data-close-button]');
+    expect(close?.getAttribute('aria-label')).toBe('Fermer la notification');
+    expect(close?.classList.contains('!h-11')).toBe(true);
+    expect(close?.classList.contains('!w-11')).toBe(true);
+    await form.get('#csv-reimport').trigger('click');
+    expect(status.text()).toBe('');
+    duplicates = [3, 4];
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(status.text()).toBe('Aucune nouvelle ligne · 2 doublons'),
+    );
+    expect(status.element.isConnected).toBe(true);
+  });
+
   it.each(screens)(
     'keeps a filtered selection and confirms the same statement at $width CSS pixels',
     async ({ width, height }) => {

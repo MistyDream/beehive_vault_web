@@ -117,6 +117,9 @@ describe('CurrentMonthSummary', () => {
       netFlow: '0',
     });
 
+    const links = wrapper.findAll('.current-month-summary__metric a');
+    expect(links[0]!.text()).toContain('overview.current_month.income');
+    expect(links[1]!.text()).toContain('overview.current_month.expenses');
     expect(wrapper.get('.current-month-summary__empty').text()).toBe(
       'overview.current_month.empty',
     );

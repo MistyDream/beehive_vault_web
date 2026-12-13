@@ -72,12 +72,12 @@ const model = defineModel<string>({ default: '' });
 
 <style lang="css" scoped>
 .bh-text-input {
-  @apply min-h-11 w-full rounded-control border border-theme-border-primary;
+  @apply min-h-11 w-full rounded-control border border-theme-text-muted;
   @apply bg-theme-bg-primary px-3 py-2 text-sm text-theme-text-primary;
   @apply placeholder:text-theme-text-muted;
-  @apply enabled:hover:border-theme-border-secondary;
+  @apply enabled:hover:border-theme-text-primary;
   @apply focus-visible:border-transparent focus-visible:outline-none;
-  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
   @apply disabled:cursor-not-allowed disabled:opacity-60;
   transition:
     border-color 150ms ease-out,

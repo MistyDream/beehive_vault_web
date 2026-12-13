@@ -72,6 +72,7 @@
         :max="currentDate"
         :error="fieldErrors.balanceDate"
         :disabled="isSubmitting"
+        required
       />
     </div>
 
@@ -255,12 +256,12 @@ async function submit(): Promise<void> {
   } catch (cause) {
     if (!applyApiFieldErrors(cause)) {
       submissionError.value = t('accounts.creation.error.generic');
-    } else {
-      await focusFirstInvalidField();
     }
   } finally {
     isSubmitting.value = false;
   }
+
+  if (Object.values(fieldErrors).some(Boolean)) await focusFirstInvalidField();
 }
 
 function validate(): boolean {
@@ -309,7 +310,7 @@ function normalizeDecimal(value: string): DecimalString {
 }
 
 .account-form h1 {
-  @apply font-poppins text-2xl font-semibold text-theme-text-primary focus:outline-none;
+  @apply font-poppins text-2xl font-semibold text-theme-text-primary;
 }
 
 .account-form__description {
