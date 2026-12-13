@@ -133,6 +133,23 @@ describe('OverviewPage', () => {
     });
   });
 
+  it('cancels the return focus when scrolling during loading', async () => {
+    let release!: () => void;
+    requestBarrier = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const wrapper = await mountSuspended(OverviewPage, {
+      route: '/#by-institution',
+      attachTo: document.body,
+    });
+    await wrapper.get('[role="status"]').trigger('wheel');
+    release();
+    await vi.waitFor(() =>
+      expect(wrapper.find('#by-institution').exists()).toBe(true),
+    );
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('loads and displays the active household net worth', async () => {
     const wrapper = await mountSuspended(OverviewPage);
 
@@ -141,6 +158,12 @@ describe('OverviewPage', () => {
     });
 
     expect(wrapper.get('h1').text()).toBe('overview.title');
+    const composition = wrapper.getComponent(AccountComposition);
+    const entry = composition.get('a[href="/net-worth/by-institution"]');
+    expect(entry.text()).toBe('overview.composition.by_institution');
+    expect(composition.get('a[href="/accounts"]').text()).toBe(
+      'overview.composition.view_all',
+    );
     expect(wrapper.getComponent(NetWorthSummary).props('summary')).toEqual(
       summary,
     );

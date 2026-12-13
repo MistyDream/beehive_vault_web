@@ -638,6 +638,7 @@
     "composition": {
       "overline": "Répartition actuelle",
       "title": "Composition du patrimoine",
+      "by_institution": "Par établissement",
       "view_all": "Voir les comptes",
       "empty": "Aucun compte n’est encore associé à ce foyer.",
       "daily": "Comptes du quotidien",
@@ -650,6 +651,24 @@
       "assets": "Actifs",
       "liabilities": "Dettes"
     }
+  },
+  "institution_report": {
+    "title": "Patrimoine par établissement",
+    "description": "Consultez les comptes qui expliquent chaque montant.",
+    "loading": "Chargement de la répartition par établissement…",
+    "missing_household": "Ce foyer est introuvable.",
+    "empty": "Aucun compte actif",
+    "empty_description": "La répartition apparaîtra dès que le foyer aura un compte actif.",
+    "expand": "Tout déplier",
+    "collapse": "Tout replier",
+    "unknown": "Nom indisponible",
+    "unassigned": "Sans établissement",
+    "institutions": "Aucun établissement | 1 établissement | {count} établissements",
+    "unassigned_group": "1 groupe sans établissement",
+    "accounts": "Aucun compte | 1 compte | {count} comptes",
+    "balance": "Solde",
+    "contribution": "Contribution",
+    "explanation": "La contribution indique l’effet du solde sur le patrimoine net. Un emprunt peut avoir un solde positif et une contribution négative."
   },
   "theme": {
     "light_mode": "Mode clair",

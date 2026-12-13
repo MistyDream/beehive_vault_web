@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Patrimoine par établissement · Beehive Vault</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f8f6f0;--paper:#fffefa;--ink:#282720;--muted:#69665d;--line:#e4e0d6;--link:#11626c;--soft:#f6f4eb;--accent:#f6bf47;--selected:#fff2cb;--red:#a9412c;--shadow:0 6px 24px #48331009}
+.dark{color-scheme:dark;--bg:#22221f;--paper:#2c2c28;--ink:#fff9e9;--muted:#c0bbad;--line:#484741;--link:#83d2d7;--soft:#353530;--selected:#554326;--red:#ffab93;--shadow:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+aside{background:#24241f;color:#e3e1d8;position:fixed;inset:0 auto 0 0;width:228px;padding:32px 18px;display:flex;flex-direction:column;gap:6px}
+.brand,.row,.top,.nav,.back,.mark{display:flex;align-items:center;gap:12px}
+.brand{font-size:19px;letter-spacing:-.7px;color:#fff;margin:0 10px 40px}
+.brand svg{width:34px;height:36px;color:var(--accent)}
+.nav{padding:13px;border-radius:8px;font-weight:500;color:#cac9c1}
+.nav.active{background:#3a3931;color:#ffcf64}
+svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.house{margin-top:auto;border-top:1px solid #47463f;padding:20px 8px 0}
+.mark{justify-content:center;width:40px;height:40px;background:var(--selected);color:var(--ink);border-radius:10px;font-size:14px;flex-shrink:0}
+main{margin-left:228px;padding:22px clamp(22px,5vw,86px) 60px}
+.wrap{max-width:1060px;margin:auto}
+.top,.spread{justify-content:space-between;flex-wrap:wrap}
+.top{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:26px;gap:6px}
+button,select{font:inherit;font-weight:550;font-size:14px;min-height:44px;min-width:44px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{background:var(--soft);border-color:var(--muted)}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.back{border:0;background:none;color:var(--link);padding:0 4px;gap:7px}
+.primary{background:var(--accent);border:1px solid #e1a735;color:#28241b}
+.primary:hover{background:#ffd878}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-1px;font-weight:660}
+h2{font-size:19px;letter-spacing:-.35px}
+p,small,.muted,label{color:var(--muted)}
+p{margin-top:7px}
+small,label{font-size:13px}
+.panel{padding:clamp(16px,2.4vw,30px);margin-top:22px;background:var(--paper);border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.metrics{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;padding-block:22px;align-items:center}
+.metrics .metric+.metric{padding-left:22px;border-left:1px solid var(--line)}
+.metrics b{display:block;font-size:clamp(18px,2.1vw,26px);font-weight:600;letter-spacing:-.6px}
+.metrics .metric:first-child b{font-size:clamp(23px,2.6vw,34px)}
+.negative{color:var(--red)}
+#message{text-align:center;padding:56px 18px}
+#message button{margin-top:16px}
+#tools{margin-top:34px;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+#tools select{background:transparent}
+#home button{margin-top:14px}
+@media(max-width:940px){
+  aside{width:178px;padding:24px 8px}
+  .brand,.nav{font-size:14px;gap:7px}
+  main{margin-left:178px;padding-inline:20px}
+}
+@media(max-width:760px){
+  aside{inset:auto 0 0;width:100%;height:68px;flex-direction:row;justify-content:space-around;z-index:3;padding:6px;gap:0}
+  .brand,.house{display:none}
+  .nav{font-size:11px;flex-direction:column;padding:6px 4px;gap:3px;flex:1}
+  main{margin:0;padding:12px 14px 98px}
+  .metrics{grid-template-columns:1fr 1fr;gap:12px;padding:14px 0}
+  .metrics .metric:first-child{grid-column:1/-1}
+  .metrics .metric+.metric{border:0;padding:0}
+  .metrics b{font-size:16px}
+  .top{margin-bottom:20px;padding-bottom:8px}
+  .top button{font-size:13px}
+  .panel{margin-top:16px}
+  #tools{justify-content:start}
+  body{font-size:14px}
+  h2{font-size:17px}
+}
+.panel{padding:0;overflow:hidden}
+.group{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:20px 24px;font-size:16px}
+.group[aria-expanded=true]{background:var(--soft)}
+.group[aria-expanded=true] svg{transform:rotate(180deg)}
+.group .metrics{padding:18px 0 0 52px}
+.group .metrics b{font-size:21px}
+.group small{display:block;font-weight:400}
+.group .mark{background:var(--paper);border:1px solid var(--line);color:var(--link)}
+.group .name{display:block;margin-right:auto}
+.group:focus-visible,.account:focus-visible{outline-offset:-4px}
+.group svg{color:var(--link)}
+.accounts{padding-inline:24px}
+.account,.columns{display:grid;grid-template-columns:1.6fr 1fr 1fr 20px;align-items:center;text-align:right;gap:12px;padding:15px 0}
+.columns{font-size:13px;color:var(--muted);padding-bottom:10px}
+.columns span:first-child,.account span:first-child{text-align:left}
+.account{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;font-size:15px;font-weight:400}
+.account small{display:block}
+.account strong,.account svg{color:var(--link)}
+.account strong{font-weight:550}
+#info{margin-top:24px}
+#detail .panel{padding:22px}
+#detail .row{padding-block:14px}
+#detail .row+.row{border-top:1px solid var(--line)}
+#legend{gap:10px;margin-top:22px}
+#legend p{font-size:14px;margin:0}
+#legend button{flex-shrink:0}
+@media(max-width:1020px){
+  .group .metrics{padding-left:0}
+  .group .metrics b{font-size:18px}
+  .group,.accounts{padding-inline:16px}
+}
+@media(max-width:760px){
+  .columns{display:none}
+  .account{grid-template-columns:1fr 20px;gap:8px}
+  .account svg{grid-column:2;grid-row:1}
+  .account>span:not(:first-child){grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+  .account>span[data-label]:before{content:attr(data-label);color:var(--muted);font-size:13px}
+  .group .metrics b{font-size:16px}
+  .group .metrics .metric:first-child b{font-size:22px}
+  .group .metrics{gap:8px}
+  .group .row{gap:9px}
+  .group{font-size:15px}
+  #legend p{font-size:13px}
+}
+.label{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<aside aria-label="Repères de navigation">
+  <strong class="brand"><svg viewBox="0 0 36 38" aria-hidden="true"><path stroke-width="3" d="M18 2 33 11V27L18 36 3 27V11ZM3 11 18 20 33 11M18 20V36M11 7 26 16V31"/></svg>Beehive Vault</strong>
+  <div class="nav active"><svg viewBox="0 0 24 24"><path d="M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z"/></svg>Vue d’ensemble</div>
+  <div class="nav"><svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 1 0-4h14v4M2 5v14a2 2 0 0 0 2 2h16V7M21 12h-6v4h6z"/></svg>Comptes</div>
+  <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 7h17l-5-5M21 17H4l5 5"/></svg>Transactions</div>
+  <div class="house row"><b class="mark">FM</b>Foyer Martin</div>
+</aside>
+<main><div class="wrap">
+  <header class="top">
+    <button class="back" id="back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Vue d’ensemble</span></button>
+    <button id="theme" class="row"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg><span>Mode sombre</span></button>
+  </header>
+  <section id="home" hidden><h1 tabindex="-1">Vue d’ensemble</h1><p>Foyer Martin</p>
+    <div class="panel"><h2>Composition du patrimoine</h2><div class="metrics" id="overview"></div><button id="enter" class="back">Par établissement →</button></div>
+  </section>
+  <section id="screen">
+    <h1 tabindex="-1">Patrimoine par établissement</h1><p>Foyer Martin · Consultez les comptes qui expliquent chaque montant.</p>
+    <div id="message" class="panel" hidden><h2 tabindex="-1"></h2><p></p><button class="primary" id="retry">Réessayer</button><button id="emptyAccounts" hidden>Voir les comptes</button></div>
+    <div id="content"><div id="legend" class="row spread"><p>2 établissements · 1 groupe sans établissement</p><button id="expand">Tout déplier</button></div>
+    <div id="groups"></div>
+    <p id="info">Le solde est celui du compte. La contribution indique son effet sur le patrimoine net. Un emprunt restant à rembourser a une contribution négative.</p></div>
+  </section>
+  <section id="detail" hidden></section>
+  <footer class="row" id="tools"><label for="state">Maquette · Données fictives</label>
+    <select id="state"><option value="ready">Vue normale</option><option value="catalog">Catalogue indisponible</option><option value="empty">Vue vide</option><option value="loading">Chargement</option><option value="error">Erreur</option></select>
+  </footer>
+</div></main>
+<script>
+const find = selector => document.querySelector(selector);
+const state = find('#state');
+function amount(value) {
+  if (value === null) return 'Indisponible';
+  return '<span class="' + (value.startsWith('−') ? 'negative' : '') + '">' + value + ' €</span>';
+}
+function metrics(net, assets, liabilities) {
+  return [net, assets, liabilities].map((value, i) => '<span class="metric"><small>' +
+    ['Patrimoine net','Actifs','Dettes'][i] + '</small><b>' + amount(value) + '</b></span>').join('');
+}
+find('#overview').innerHTML = metrics('7 600,1234','12 100,1234','4 500,00');
+find('#theme').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  find('#theme span').textContent = dark ? 'Mode clair' : 'Mode sombre';
+};
+function show(id) {
+  for (const section of ['home','screen','detail']) find('#'+section).hidden = section !== id;
+  find('#tools').hidden = id !== 'screen';
+  find('#back').style.visibility = id === 'home' ? 'hidden' : 'visible';
+  find('#back span').textContent = id === 'detail' ? 'Par établissement' : 'Vue d’ensemble';
+  find('#'+id+' h1').focus();
+}
+find('#back').onclick = () => {
+  if (!find('#detail').hidden) return restoreContext();
+  show('home');
+  find('#enter').focus();
+};
+find('#enter').onclick = () => show('screen');
+const messages = {
+  error:['La consultation a échoué','Vérifiez votre connexion, puis réessayez.'],
+  loading:['Chargement en cours…','Récupération des données du foyer.'],
+  empty:['Aucun compte actif','Les établissements apparaîtront ici dès que le foyer aura un compte actif.'],
+};
+function refresh() {
+  const message = messages[state.value];
+  find('#message').hidden = !message;
+  find('#content').hidden = Boolean(message);
+  if (!message) return render();
+  find('#message').setAttribute('role',state.value === 'error' || state.value === 'catalog' ? 'alert' : 'status');
+  find('#message h2').textContent = message[0];
+  find('#message p').textContent = message[1];
+  find('#emptyAccounts').hidden = state.value !== 'empty';
+  find('#retry').hidden = state.value !== 'error' && state.value !== 'catalog';
+}
+state.onchange = refresh;
+find('#retry').onclick = () => {
+  state.value = 'ready';
+  refresh();
+  find('#screen h1').focus();
+};
+messages.catalog = ['Établissements indisponibles','Le catalogue n’a pas pu être chargé.'];
+// Amounts are fixed strings, including signed contributions supplied separately from balances.
+const groups = [
+  ['Banque du Canal','BC',['4 250,1234','8 750,1234','4 500,00'],[
+    ['Compte courant','Compte courant','3 250,1234','3 250,1234'],
+    ['Emprunt travaux','Emprunt','4 500,00','−4 500,00'],
+    ['Livret de précaution','Épargne','5 500,00','5 500,00']
+  ]],
+  ['Caisse du Parc','CP',['3 200,00','3 200,00','0,00'],[
+    ['Livret projets','Épargne','3 200,00','3 200,00']
+  ]],
+  ['Sans établissement','—',['150,00','150,00','0,00'],[
+    ['Espèces','Espèces','150,00','150,00'],
+    ['Réserve','Épargne','0,00','0,00']
+  ]]
+];
+const expanded = new Set([0]);
+let lastLink, lastScroll;
+find('#emptyAccounts').onclick = () => {
+  lastLink = find('#emptyAccounts');
+  lastScroll = window.scrollY;
+  find('#detail').innerHTML = '<h1 tabindex="-1">Comptes</h1><p>Aucun compte actif dans ce foyer.</p>';
+  show('detail');
+};
+function toggle(index, open) {
+  if (open) expanded.add(index);
+  else expanded.delete(index);
+  find('#group'+index).setAttribute('aria-expanded',String(open));
+  find('#accounts'+index).hidden = !open;
+  find('#expand').textContent = expanded.size === groups.length ? 'Tout replier' : 'Tout déplier';
+}
+function render() {
+  find('#groups').innerHTML = groups.map(([name,initials,values,accounts],i) =>
+    '<section class="panel"><button class="group" id="group'+i+'" aria-controls="accounts'+i+'">' +
+    '<span class="row"><span class="mark" aria-hidden="true">'+initials+'</span><span class="name">'+name+
+    '<small>'+accounts.length+(accounts.length > 1 ? ' comptes' : ' compte')+'</small></span>' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>' +
+    '<span class="metrics">'+metrics(...values)+'</span></button>' +
+    '<div class="accounts" id="accounts'+i+'"><div class="columns" aria-hidden="true"><span>Compte</span><span>Solde</span><span>Contribution</span></div>' +
+    accounts.map(([title,kind,balance,contribution],j) =>
+      '<button class="account" id="account'+i+'-'+j+'"><span><strong>'+title+'</strong><small>'+kind+'</small></span>' +
+      '<span data-label="Solde"><span class="label">Solde </span>'+amount(balance)+'</span>' +
+      '<span data-label="Contribution"><span class="label">Contribution </span><b>'+amount(contribution)+'</b></span>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>').join('')+'</div></section>').join('');
+  groups.forEach(([name,,,accounts],i) => {
+    toggle(i,expanded.has(i));
+    find('#group'+i).onclick = () => toggle(i,!expanded.has(i));
+    accounts.forEach(([title,kind,balance,contribution],j) => {
+      const link = find('#account'+i+'-'+j);
+      link.onclick = () => {
+        lastScroll = window.scrollY;
+        lastLink = link;
+        find('#detail').innerHTML = '<h1 tabindex="-1">'+title+'</h1><p>'+name+' · '+kind+'</p>' +
+          '<div class="panel"><div class="row spread">Solde du compte<b>'+amount(balance)+'</b></div>' +
+          '<div class="row spread">Contribution au patrimoine<b>'+amount(contribution)+'</b></div></div>' +
+          '<p>Aperçu de la fiche du compte · Utilisez le lien de retour pour retrouver la liste.</p>';
+        show('detail');
+        window.scrollTo(0,0);
+      };
+    });
+  });
+}
+function restoreContext() {
+  show('screen');
+  window.scrollTo(0,lastScroll);
+  lastLink.focus({preventScroll:true});
+}
+find('#expand').onclick = () => {
+  const all = expanded.size !== groups.length;
+  groups.forEach((_,i) => toggle(i,all));
+};
+refresh();
+</script>
+</body>
+</html>

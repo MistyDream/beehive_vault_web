@@ -55,6 +55,7 @@
 const { t } = useI18n();
 const errorTitleId = useId();
 const localePath = useLocalePath();
+const route = useRoute();
 
 const { activeHousehold } = useActiveHousehold();
 const reportApi = useReportApi();
@@ -90,6 +91,28 @@ const {
 );
 
 useRefreshOnOperationChange(household.id, 'balances', refresh);
+
+onMounted(() => {
+  const stopWaiting = watchPostEffect((onCleanup) => {
+    if (route.hash !== '#by-institution' || error.value) return stopWaiting();
+
+    if (status.value === 'pending' || status.value === 'idle') {
+      const stopListening = useEventListener(
+        window,
+        ['focusin', 'keydown', 'pointerdown', 'click', 'input', 'wheel'],
+        () => stopWaiting(),
+        { capture: true, passive: true },
+      );
+      onCleanup(stopListening);
+      return;
+    }
+
+    stopWaiting();
+    if (document.activeElement === document.body) {
+      document.getElementById('by-institution')?.focus();
+    }
+  });
+});
 </script>
 
 <style lang="css" scoped>

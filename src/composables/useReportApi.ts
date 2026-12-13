@@ -3,6 +3,7 @@ import type { HouseholdId } from '~/types/household';
 import type { MonthString } from '~/types/http';
 import type {
   MonthlyFlowReport,
+  NetWorthByInstitution,
   NetWorthHistory,
   NetWorthHistoryQuery,
   NetWorthSummary,
@@ -14,6 +15,10 @@ export function useReportApi() {
   return {
     getNetWorthSummary: (householdId: HouseholdId) =>
       $api<NetWorthSummary>(`/households/${householdId}/summary`),
+    getNetWorthByInstitution: (householdId: HouseholdId) =>
+      $api<NetWorthByInstitution>(
+        `/households/${householdId}/net-worth/by-institution`,
+      ),
     getNetWorthHistory: (
       householdId: HouseholdId,
       query: NetWorthHistoryQuery,
