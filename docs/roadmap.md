@@ -4,20 +4,15 @@ La feuille de route suit des tranches verticales. La conception précède
 l'implémentation afin que les parcours et la hiérarchie de l'information ne
 soient pas dictés par les composants historiques.
 
-Le [catalogue des fonctionnalités](features.md) distingue séparément ce qui est disponible, conçu, en développement, prévu ou différé.
-
 ## État actuel
 
-- **Branche :** `reboot/web-foundation` ;
-- **Phase active :** phase 5 — Comptes et référentiels ;
-- **Étape active :** 5.1 — Comptes et rapprochements ;
-- **Dernière étape terminée :** 4.2 — Mois en cours ;
+Sur `reboot/web-foundation`, les parcours des phases 2 à 7 sont intégrés au client. Les derniers écrans ajoutés sont l’historique du patrimoine et sa répartition par établissement. **La phase 8 reste ouverte** pour vérifier les parcours en conditions réelles et décider de la livraison du MVP.
 
-Légende :
+Ce bilan compare le Web `9e02d8f` du 13 décembre 2026 aux [routes](https://github.com/MistyDream/beehive_vault_api/blob/22abf93a8bbe29df2b1dc99e5adc9316dbd9d41f/docs/api.md) et [contrats client](https://github.com/MistyDream/beehive_vault_api/blob/22abf93a8bbe29df2b1dc99e5adc9316dbd9d41f/docs/client-contracts.md) de l’API `22abf93`. Le [catalogue Web](features.md) détaille les fonctions et leurs limites.
 
-- ✅ terminé ;
-- 🚧 en cours ;
-- ⬜ à faire.
+- ✅ indique une étape réalisée dans son périmètre, qu’il s’agisse de conception (phase 0), de contrats API (phase 1) ou d’implémentation Web (phases 2 à 7).
+- 🚧 indique une vérification partielle. Les tests automatisés ne suffisent à établir ni la validation en usage réel ni la livraison.
+- ⬜ indique une validation ou une décision encore attendue.
 
 ## Phase 0 — Conception ✅
 
@@ -178,86 +173,79 @@ chaque ouverture de l'application.
 - ne pas afficher d'action contextuelle tant qu'aucune règle métier ne permet
   d'identifier une intervention nécessaire.
 
-**Résultat attendu :** la vue d'ensemble répond à la question « où en suis-je
-aujourd'hui ? » à partir des données réelles du foyer.
+### 4.3 — Historique du patrimoine ✅
 
-## Phase 5 — Comptes et référentiels 🚧
+Depuis « Voir l’évolution », la [page d’historique](../src/pages/net-worth/history.vue) ouvre `/net-worth/history`. Elle présente six mois par défaut ou sept jours dans le fuseau du foyer. La courbe et le tableau distinguent les dates sans valeur des zéros connus. Les [tests de l’historique](../test/nuxt/net-worth-history.spec.ts) couvrent notamment les interruptions de la courbe et le changement de foyer.
 
-### 5.1 — Comptes et rapprochements 🚧
+### 4.4 — Répartition par établissement ✅
 
-- lister, créer et consulter les comptes : ✅ terminé ;
-- consulter le solde actuel, le dernier solde renseigné, les opérations récentes et l’historique des soldes d’un compte : ✅ terminé ;
-- modifier les comptes : ✅ terminé ;
-- archiver et restaurer les comptes : ✅ terminé ;
-- ajouter les soldes de rapprochement : ✅ terminé ;
-- corriger les soldes de rapprochement : 🚧 implémenté, à vérifier en usage réel ;
-- représenter séparément les comptes archivés : ✅ terminé.
+Depuis « Par établissement », la [page de répartition](../src/pages/net-worth/by-institution.vue) ouvre `/net-worth/by-institution`. Elle présente les totaux actuels de chaque groupe et les comptes sources. Les [tests de répartition](../test/nuxt/net-worth-by-institution.spec.ts) couvrent le groupe sans établissement, les contributions signées et le retour depuis un compte.
 
-### 5.2 — Établissements et catégories ⬜
+Ces deux écrans consomment des [lectures API distinctes](../src/composables/useReportApi.ts), déjà intégrées. Le catalogue global des établissements sert à retrouver les noms.
 
-- consulter le catalogue global des établissements : ✅ terminé ;
-- gérer les catégories ;
-- préserver l'accès aux référentiels depuis le menu du foyer.
+La vue d’ensemble répond ainsi à la question « Où en suis-je aujourd’hui ? » et donne accès à l’évolution du patrimoine et aux comptes qui le composent.
 
-La création, le renommage et l’archivage des catégories sont disponibles depuis le menu du foyer et le panneau « Plus ».
+## Phase 5 — Comptes et référentiels ✅
 
-**Résultat attendu :** l'utilisateur peut comprendre et maintenir les sources de
-son patrimoine et de ses transactions.
+### 5.1 — Comptes et rapprochements ✅
 
-## Phase 6 — Transactions ⬜
+- Lister les comptes par rôle, créer un compte avec son solde initial, le consulter et le modifier.
+- Consulter les opérations récentes, le dernier rapprochement, le solde calculé et l’historique des soldes.
+- Ajouter un rapprochement depuis la fiche et corriger le montant ou la date depuis l’historique. Les [tests du formulaire](../test/nuxt/account-balance-form.spec.ts) et de la [fiche](../test/nuxt/account-detail-page.spec.ts) couvrent la correction. Sa validation avec l’API réelle reste en 8.2.
+- Archiver à solde calculé nul, consulter les comptes archivés séparément et les restaurer avec une invitation à vérifier le solde.
 
-### 6.1 — Consultation ⬜
+### 5.2 — Établissements et catégories ✅
 
-- lister, filtrer et paginer les transactions ;
-- distinguer les revenus, dépenses et transferts ;
-- représenter les transactions non catégorisées et supprimées lorsque le
-  contexte le nécessite.
+Le menu du foyer et « Plus » donnent accès au [catalogue global en lecture seule](../test/nuxt/institutions-page.spec.ts) et aux [catégories du foyer](../test/nuxt/categories-page.spec.ts). L’utilisateur peut créer, renommer et archiver une catégorie en conservant sa nature et les références historiques.
 
-### 6.2 — Transactions ordinaires ⬜
+## Phase 6 — Transactions ✅
 
-- créer et modifier les revenus et dépenses ;
-- gérer la catégorie, le compte et la date de comptabilisation ;
-- traiter les validations et erreurs de l'API.
+### 6.1 — Consultation ✅
 
-### 6.3 — Transferts et suppressions ⬜
+La [liste](../src/pages/transactions/index.vue) propose recherche, filtres et pagination progressive. Elle affiche une seule opération par transfert. Le détail s’ouvre sur une page dédiée avec retour à la liste filtrée.
 
-- créer et modifier les transferts ;
-- gérer les suppressions ;
-- préserver les règles atomiques exposées par l'API.
+### 6.2 — Transactions ordinaires ✅
 
-**Résultat attendu :** l'utilisateur peut maintenir manuellement les mouvements
-qui expliquent ses soldes et ses flux.
+Le [formulaire](../src/components/transactions/TransactionForm.vue) permet de créer et modifier les revenus et dépenses, de choisir leur effet et de traiter les erreurs de saisie. Les données bancaires d’une opération importée restent protégées.
 
-## Phase 7 — Flux mensuels ⬜
+### 6.3 — Transferts et suppressions ✅
 
-### 7.1 — Rapport mensuel ⬜
+La création et la modification d’un transfert portent sur ses deux mouvements. Depuis le détail, l’utilisateur confirme la suppression logique d’une transaction ou du transfert entier, sans restauration. Les [tests des transactions](../test/nuxt/transactions-browsing.spec.ts) couvrent ces parcours, les filtres et les retours à la liste.
 
-- afficher les revenus, dépenses et flux net du mois sélectionné ;
-- ventiler les montants par catégorie ;
-- représenter explicitement les transactions non catégorisées ;
-- permettre de changer de mois sur la page dédiée.
+### 6.4 — Import CSV ✅
 
-### 7.2 — Transactions sources ⬜
+La [conception du 11 novembre 2026](csv-import.md) a précédé l’[implémentation](../src/components/transactions/CsvImportScreen.vue). Les [tests CSV](../test/nuxt/csv-preview.spec.ts) couvrent séparément l’aperçu, la confirmation et le résultat.
 
-- remonter de chaque total aux transactions sources ;
-- préserver le contexte du mois et de la catégorie pendant la navigation.
+1. **Aperçu** (Web #10). Choisir un compte actif, le fichier et le format, puis examiner les lignes valides et rejetées sans écriture.
+2. **Confirmation** (Web #11). Sélectionner les lignes valides, préciser leur nature et leur effet, puis confirmer le récapitulatif. L’API revalide et enregistre la sélection de façon atomique.
+3. **Résultat** (Web #11). Distinguer chaque ajout (`imported`) de chaque doublon (`duplicate`) et accéder aux transactions du compte. Une réponse manquante ou incomplète laisse le résultat incertain et permet de réessayer à l’identique.
 
-**Résultat attendu :** l'utilisateur comprend la composition de ses flux
-mensuels et peut vérifier chaque total.
+## Phase 7 — Flux mensuels ✅
 
-## Phase 8 — Validation du MVP ⬜
+### 7.1 — Rapport mensuel ✅
 
-### 8.1 — Qualité des parcours ⬜
+Depuis la vue d’ensemble, le [rapport](../src/components/reports/MonthlyReportContent.vue) permet de changer de mois et de consulter revenus, dépenses, flux net et ventilation par catégorie. Les listes à barres incluent « Non catégorisé ». Le Sankey les complète sur grand écran lorsque les données le permettent.
 
-- vérifier les parcours sur mobile et ordinateur ;
-- couvrir les parcours critiques par des tests navigateur ;
-- terminer la passe d'accessibilité WCAG 2.2 AA.
+### 7.2 — Transactions sources ✅
 
-### 8.2 — Usage représentatif ⬜
+Les [tests du rapport](../test/nuxt/monthly-report.spec.ts) vérifient les liens des revenus, dépenses et catégories vers les transactions du mois, y compris le filtre `uncategorized=true`. Le lien vers toutes les opérations du mois conserve aussi les transferts. Le flux net n’a pas de liste distincte.
 
-- préparer des données de démonstration représentatives ;
-- valider le parcours complet du foyer au rapport mensuel ;
-- ajuster le produit selon les difficultés observées en usage réel.
+## Phase 8 — Validation du MVP
 
-**Résultat attendu :** le socle du MVP répond aux questions définies dans la
-fondation produit et peut être utilisé régulièrement.
+### 8.1 — Qualité des parcours 🚧
+
+- **Parcours navigateur.** Le [scénario automatisé](../test/e2e/journey.mjs) utilise des données fictives, Chrome, Nuxt, l’API Rust et PostgreSQL. Il couvre la création du foyer et des comptes, les opérations, l’import, la catégorisation, les soldes et le rapport avec ses sources à 1 440 × 900 et 390 × 844. Le [guide](development.md) décrit les résultats attendus. Les deux écrans patrimoniaux ont leurs propres scénarios dans les fiches [historique](net-worth-history.md) et [répartition](net-worth-by-institution.md). Pour la recette, décider quels résultats retenir au vu des rapports d’exécution et des révisions testées. Le dépôt ne fournit pas de bilan navigateur commun aux révisions comparées.
+- **Responsive.** [WEB-27](https://github.com/MistyDream/beehive_vault_web/issues/27) consigne les [contrôles réussis sous Happy DOM](responsive-verification.md). Le document laisse les mesures Chromium à un rapport séparé et les essais sur appareils physiques à compléter. Distinguer zoom réel, émulation et essais tactiles sur iPhone et Android.
+- **Accessibilité.** La cible reste [WCAG 2.2 AA](cross-cutting-rules.md). Avant de conclure, déterminer les écarts à corriger à partir des essais au clavier et au lecteur d’écran, du focus, des contrastes, du zoom et des cibles de 44 × 44 px dans les deux thèmes.
+
+### 8.2 — Usage représentatif et livraison ⬜
+
+Le [relevé fictif](../test/e2e/statement.csv) accompagne le scénario automatisé. Il reste à choisir les situations représentatives et la durée de l’essai régulier du foyer jusqu’aux rapports. Vérifier en particulier avec l’API réelle qu’une correction de date peut changer le dernier rapprochement et le solde calculé. Consigner les difficultés, décider des ajustements nécessaires puis statuer sur la livraison du MVP.
+
+## Session — conception uniquement
+
+[Web #25](https://github.com/MistyDream/beehive_vault_web/issues/25) décrit la [maquette de session](session.md) fondée sur la proposition API #15. La reconnexion ramène à la vue d’ensemble, chaque onglet garde son foyer et une déconnexion incertaine après rechargement exige une confirmation si la session subsiste. Ces choix de conception sont acquis. L’authentification et le contrôle d’accès restent à planifier conjointement côté API et Web.
+
+## Suivi documentaire
+
+[WEB-24](https://github.com/MistyDream/beehive_vault_web/issues/24) se termine à l’intégration de la PR Web. [API #18](https://github.com/MistyDream/beehive_vault_api/issues/18) suit séparément la mise à jour des statuts du tableau de bord et du catalogue d’établissements. Le bilan commun attend les deux intégrations. Les [fonctionnalités différées](features.md#différées-après-le-mvp) seront réexaminées après usage réel.
