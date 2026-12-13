@@ -17,6 +17,8 @@ Le produit reste personnel et sans gestion de membres, d'invitations ou de permi
 
 ## Démarrage de l'application
 
+La [proposition de parcours de session](session.md) décrit le futur démarrage authentifié, la préférence par identité et la perte d’accès à un foyer. Les règles ci-dessous décrivent le démarrage actuel sans authentification.
+
 Le client commence par charger les foyers disponibles, puis applique les règles suivantes dans cet ordre :
 
 1. lorsqu'aucun foyer n'existe, ouvrir la création du premier foyer ;

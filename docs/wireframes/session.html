@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>Session — Maquette Beehive Vault</title>
+    <link rel="stylesheet" href="session.css" />
+    <script defer src="session.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#screen">Aller au contenu</a>
+    <aside aria-label="Commandes de la maquette">
+      <strong>Maquette · Aucun envoi</strong>
+      Utilisez uniquement <b>alice</b>, <b>bob</b> ou <b>sam</b> avec le mot de passe fictif <b>demo</b>.
+      <div class="tools">
+        <label for="scenario">Scénario</label>
+        <select id="scenario">
+          <option value="start">Premier accès</option>
+          <option value="return">Retour sur Transactions</option>
+          <option value="resume">Reprise avec préférence</option>
+          <option value="sessionError">Vérification indisponible</option>
+          <option value="loginError">Connexion sans réponse</option>
+          <option value="listError">Liste indisponible</option>
+          <option value="origin">Origine refusée</option>
+          <option value="expired">Expiration</option>
+          <option value="ended">Fin de session inattendue</option>
+          <option value="changed">Session remplacée</option>
+          <option value="lost">Accès au foyer perdu</option>
+          <option value="logoutError">Déconnexion sans réponse</option>
+          <option value="logoutDenied">Déconnexion refusée</option>
+          <option value="pending">Réouverture après une panne de déconnexion</option>
+          <option value="back">Retour après déconnexion</option>
+        </select>
+        <button id="apply">Appliquer</button>
+        <button id="theme" aria-pressed="false">Thème sombre</button>
+        <button id="mobile" aria-pressed="false">Aperçu mobile</button>
+        <a href="../session.md">Lire le parcours</a>
+      </div>
+    </aside>
+
+    <div id="preview">
+      <div class="brand"><span aria-hidden="true">⬡</span> Beehive Vault</div>
+      <main id="screen" tabindex="-1"></main>
+    </div>
+
+    <template id="access">
+      <h1 tabindex="-1">Connexion</h1>
+      <p id="notice" class="notice" hidden></p>
+      <form novalidate autocomplete="off">
+        <div id="summary" class="error" tabindex="-1" hidden>
+          <strong>Deux champs à compléter</strong>
+          <a href="#login">Saisissez votre identifiant.</a>
+          <a href="#password">Saisissez votre mot de passe.</a>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <label for="login">Identifiant</label>
+        <input id="login" required autocapitalize="none" spellcheck="false" />
+        <small id="loginHint" class="error" hidden>Saisissez votre identifiant.</small>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" required />
+        <small id="passwordHint" class="error" hidden>Saisissez votre mot de passe.</small>
+        <label class="check">
+          <input type="checkbox" id="remember" aria-describedby="device" />
+          Se souvenir de moi
+        </label>
+        <small id="device">Pour rester connecté après la fermeture du navigateur. À éviter sur un appareil partagé.</small>
+        <button class="primary" id="submit" aria-live="polite">Se connecter</button>
+      </form>
+      <p class="help">Première connexion ou mot de passe oublié ? Demandez vos identifiants à l’administrateur.</p>
+    </template>
+
+    <template id="waiting">
+      <h1 tabindex="-1"></h1>
+    </template>
+
+    <template id="interruption">
+      <h1 tabindex="-1" aria-describedby="reason"></h1>
+      <p id="reason"></p>
+      <button id="retry" class="primary">Réessayer</button>
+    </template>
+
+    <template id="selection">
+      <h1 tabindex="-1">Choisir un foyer</h1>
+      <p>Quel foyer souhaitez-vous ouvrir ?</p>
+      <ul>
+        <li><button id="cabin">Ouvrir Cabin <small>EUR · Europe/Paris</small></button></li>
+        <li><button id="garden">Ouvrir Garden <small>EUR · Europe/London</small></button></li>
+      </ul>
+      <button id="new">Créer un foyer</button>
+    </template>
+
+    <template id="creation">
+      <h1 tabindex="-1">Créer votre premier foyer</h1>
+      <p>Aucun foyer ne vous est accessible. Créez un foyer pour suivre vos comptes.</p>
+      <form>
+        <label for="name">Nom du foyer</label>
+        <input id="name" value="Studio" required />
+        <label for="currency">Devise principale</label>
+        <select id="currency"><option>EUR</option><option>USD</option></select>
+        <label for="timezone">Fuseau horaire</label>
+        <select id="timezone"><option>Europe/Paris</option><option>Europe/London</option></select>
+        <button id="create" class="primary">Créer le foyer</button>
+      </form>
+      <button id="cancel" hidden>Annuler</button>
+    </template>
+
+    <template id="account">
+      <h1 tabindex="-1">Ajouter un premier compte</h1>
+      <p>Votre foyer est prêt. Vous pouvez maintenant renseigner votre premier compte.</p>
+      <a href="account-creation.html">Voir la maquette du premier compte</a>
+    </template>
+
+    <template id="home">
+      <h1 tabindex="-1">Vue d’ensemble</h1>
+    </template>
+
+    <template id="transactions">
+      <header>
+        <h1 tabindex="-1">Transactions</h1>
+        <button id="add" class="primary">Ajouter une transaction</button>
+      </header>
+    </template>
+
+    <template id="entry">
+      <h1 tabindex="-1">Ajouter une transaction</h1>
+      <label for="draft">Libellé</label>
+      <input id="draft" autocomplete="off" />
+      <small>Saisie non enregistrée</small>
+      <button id="cancel">Annuler</button>
+    </template>
+
+    <template id="navigation">
+      <div class="navigation">
+        <button id="openTransactions" hidden>Transactions</button>
+        <button id="menu" aria-expanded="false" aria-controls="actions">
+          <span class="desktop">Foyer · <span class="household"></span></span>
+          <span class="mobile">Plus</span>
+        </button>
+        <div id="actions" hidden></div>
+      </div>
+    </template>
+
+    <template id="exit">
+      <div class="exit">
+        <small id="warning">Les saisies non enregistrées de cette session seront effacées, y compris dans les autres onglets.</small>
+        <button id="logout" aria-describedby="warning">Se déconnecter</button>
+      </div>
+    </template>
+  </body>
+</html>
