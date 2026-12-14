@@ -1,12 +1,12 @@
 # Catalogue des fonctionnalités du client Web
 
-À la révision Web `9e02d8f`, le client permet de suivre le patrimoine du foyer et de retrouver les opérations qui expliquent ses flux. La [feuille de route](roadmap.md) donne les révisions comparées, les preuves par étape et les décisions de livraison encore ouvertes.
+À la révision Web `9e02d8f`, le client permet de suivre le patrimoine du foyer et de retrouver les opérations qui expliquent ses flux. La [feuille de route](roadmap.md) donne les révisions comparées, les preuves par étape et les conditions de livraison.
 
 ## Lire les statuts
 
 - **Prévu** désigne un besoin retenu dont le parcours reste à définir. **Conçu** indique que le parcours et ses états sont décrits. Une maquette peut illustrer cette conception.
 - **En développement** signale une implémentation partielle. **Intégré** signifie que l’écran ou le comportement existe dans le client et utilise le contrat indiqué. Une route API seule ne suffit pas.
-- **Disponible avec l’API réelle** suppose aussi un essai d’intégration concluant. **Validé en usage réel** demande un retour sur une utilisation régulière avec des données représentatives. La **livraison** du MVP fait l’objet d’une décision distincte.
+- **Disponible avec l’API réelle** suppose aussi un essai d’intégration concluant. **Validé en usage réel** demande un bilan de l’utilisation régulière sur un cycle mensuel complet avec des données représentatives. La **livraison** du MVP fait l’objet d’une décision distincte.
 - **Différé** désigne une fonctionnalité exclue du premier MVP Web. La version historique des portefeuilles d’investissement reste accessible sous le tag `v0.1.0`.
 
 ## Intégré au client
@@ -53,11 +53,15 @@ Les revenus, les dépenses et chaque catégorie ouvrent Transactions avec `dateF
 
 ## Conçu — session
 
-La [maquette de session](session.md) de Web #25 simule connexion, reprise, expiration et déconnexion. Les [tests de la maquette](../test/unit/session-wireframe.spec.ts) portent sur le prototype hors ligne. Le [contrat de session proposé dans API #15](https://github.com/MistyDream/beehive_vault_api/blob/22abf93a8bbe29df2b1dc99e5adc9316dbd9d41f/docs/client-contracts.md#authentification-et-accès-aux-foyers) n’est pas implémenté. Aujourd’hui, `GET /v1/households` retourne tous les foyers de l’installation locale sans authentification ni contrôle d’accès par personne. La planification de ce chantier commun reste à décider.
+La [maquette de session](session.md) de Web #25 simule connexion, reprise, expiration et déconnexion. Les [tests de la maquette](../test/unit/session-wireframe.spec.ts) portent sur le prototype hors ligne. Le [contrat de session proposé dans API #15](https://github.com/MistyDream/beehive_vault_api/blob/22abf93a8bbe29df2b1dc99e5adc9316dbd9d41f/docs/client-contracts.md#authentification-et-accès-aux-foyers) n’est pas implémenté.
+
+Aujourd’hui, `GET /v1/households` retourne tous les foyers de l’installation. L’usage reste local et individuel. L’authentification et le contrôle d’accès aux foyers sont requis côté API et Web **avant tout accès partagé**.
 
 ## Validation du MVP en cours
 
-Les [règles communes](cross-cutting-rules.md) guident les états de chargement, de vide, d’erreur et de succès. Les [contrôles sous Happy DOM](responsive-verification.md) ont réussi en simulation. Le [scénario navigateur](../test/e2e/journey.mjs) est automatisé. La [phase 8](roadmap.md#phase-8--validation-du-mvp) reste ouverte pour les mesures Chromium, les essais sur appareils physiques, la vérification de la cible WCAG 2.2 AA et la décision après usage réel.
+Les [règles communes](cross-cutting-rules.md) guident les états de chargement, de vide, d’erreur et de succès. Les [contrôles sous Happy DOM](responsive-verification.md) ont réussi en simulation. Le [scénario navigateur](../test/e2e/journey.mjs) est automatisé.
+
+La [phase 8](roadmap.md#phase-8--validation-du-mvp) reste ouverte. Le bilan du cycle mensuel doit notamment couvrir les imports CSV, les rapprochements et le rapport mensuel. Avant de décider de la livraison, il faut aussi compléter les contrôles automatisés par les rapports navigateur, les essais sur appareils physiques et les vérifications d’accessibilité (cible WCAG 2.2 AA). Le propriétaire testera personnellement le produit avant tout déploiement sur un serveur.
 
 ## Différées après le MVP
 
@@ -70,4 +74,4 @@ Les [règles communes](cross-cutting-rules.md) guident les états de chargement,
 - restauration des transactions supprimées ;
 - analyses financières avancées.
 
-Leur priorité dépendra des besoins observés après validation du MVP.
+Cette liste ne fixe aucun ordre de priorité. Le choix attendra le bilan du cycle mensuel et tiendra compte des difficultés rencontrées.

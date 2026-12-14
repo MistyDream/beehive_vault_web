@@ -234,18 +234,35 @@ Les [tests du rapport](../test/nuxt/monthly-report.spec.ts) vérifient les liens
 
 ### 8.1 — Qualité des parcours 🚧
 
-- **Parcours navigateur.** Le [scénario automatisé](../test/e2e/journey.mjs) utilise des données fictives, Chrome, Nuxt, l’API Rust et PostgreSQL. Il couvre la création du foyer et des comptes, les opérations, l’import, la catégorisation, les soldes et le rapport avec ses sources à 1 440 × 900 et 390 × 844. Le [guide](development.md) décrit les résultats attendus. Les deux écrans patrimoniaux ont leurs propres scénarios dans les fiches [historique](net-worth-history.md) et [répartition](net-worth-by-institution.md). Pour la recette, décider quels résultats retenir au vu des rapports d’exécution et des révisions testées. Le dépôt ne fournit pas de bilan navigateur commun aux révisions comparées.
+- **Parcours navigateur.** Le [scénario automatisé](../test/e2e/journey.mjs) utilise un [relevé fictif](../test/e2e/statement.csv), Chrome, Nuxt, l’API Rust et PostgreSQL. Il couvre la création du foyer et des comptes, les opérations, l’import, la catégorisation, les soldes et le rapport avec ses sources à 1 440 × 900 et 390 × 844. Le [guide](development.md) décrit les résultats attendus. Les deux écrans patrimoniaux ont leurs propres scénarios dans les fiches [historique](net-worth-history.md) et [répartition](net-worth-by-institution.md). Le dépôt ne fournit pas de bilan navigateur commun aux révisions comparées.
 - **Responsive.** [WEB-27](https://github.com/MistyDream/beehive_vault_web/issues/27) consigne les [contrôles réussis sous Happy DOM](responsive-verification.md). Le document laisse les mesures Chromium à un rapport séparé et les essais sur appareils physiques à compléter. Distinguer zoom réel, émulation et essais tactiles sur iPhone et Android.
 - **Accessibilité.** La cible reste [WCAG 2.2 AA](cross-cutting-rules.md). Avant de conclure, déterminer les écarts à corriger à partir des essais au clavier et au lecteur d’écran, du focus, des contrastes, du zoom et des cibles de 44 × 44 px dans les deux thèmes.
 
-### 8.2 — Usage représentatif et livraison ⬜
+### 8.2 — Usage représentatif ⬜
 
-Le [relevé fictif](../test/e2e/statement.csv) accompagne le scénario automatisé. Il reste à choisir les situations représentatives et la durée de l’essai régulier du foyer jusqu’aux rapports. Vérifier en particulier avec l’API réelle qu’une correction de date peut changer le dernier rapprochement et le solde calculé. Consigner les difficultés, décider des ajustements nécessaires puis statuer sur la livraison du MVP.
+Utiliser le client régulièrement pendant **un cycle mensuel complet** avec des données représentatives du foyer. Suivre les opérations courantes, importer les relevés CSV, rapprocher les comptes et vérifier le rapport mensuel en remontant aux transactions sources. Vérifier en particulier avec l’API réelle qu’une correction de date peut changer le dernier rapprochement et le solde calculé. Consigner les difficultés rencontrées pour décider des ajustements nécessaires.
+
+### 8.3 — Décision de livraison ⬜
+
+Pour décider de la livraison du MVP, examiner le bilan du cycle mensuel et les quatre éléments de recette suivants.
+
+- Les résultats des contrôles automatisés.
+- Les rapports navigateur précisant les révisions testées.
+- Les résultats des essais sur appareils physiques.
+- Le bilan des vérifications d’accessibilité.
+
+Le propriétaire testera également le produit lui-même **avant tout déploiement sur un serveur**.
 
 ## Session — conception uniquement
 
-[Web #25](https://github.com/MistyDream/beehive_vault_web/issues/25) décrit la [maquette de session](session.md) fondée sur la proposition API #15. La reconnexion ramène à la vue d’ensemble, chaque onglet garde son foyer et une déconnexion incertaine après rechargement exige une confirmation si la session subsiste. Ces choix de conception sont acquis. L’authentification et le contrôle d’accès restent à planifier conjointement côté API et Web.
+[Web #25](https://github.com/MistyDream/beehive_vault_web/issues/25) décrit la [maquette de session](session.md) fondée sur la proposition API #15. La reconnexion ramène à la vue d’ensemble, chaque onglet garde son foyer et une déconnexion incertaine après rechargement exige une confirmation si la session subsiste. Ces choix de conception sont acquis.
+
+L’API actuelle expose tous les foyers de l’installation. L’usage reste donc local et individuel. **Avant tout accès partagé**, intégrer l’authentification et le contrôle d’accès aux foyers côté API et Web.
+
+## Après le MVP
+
+L’ordre de priorité des [fonctionnalités différées](features.md#différées-après-le-mvp) reste ouvert jusqu’au bilan du cycle mensuel. Les difficultés observées pendant ce cycle guideront le choix des prochaines fonctionnalités.
 
 ## Suivi documentaire
 
-[WEB-24](https://github.com/MistyDream/beehive_vault_web/issues/24) se termine à l’intégration de la PR Web. [API #18](https://github.com/MistyDream/beehive_vault_api/issues/18) suit séparément la mise à jour des statuts du tableau de bord et du catalogue d’établissements. Le bilan commun attend les deux intégrations. Les [fonctionnalités différées](features.md#différées-après-le-mvp) seront réexaminées après usage réel.
+[WEB-24](https://github.com/MistyDream/beehive_vault_web/issues/24) se termine à l’intégration de la PR Web. [API #18](https://github.com/MistyDream/beehive_vault_api/issues/18) suit séparément la mise à jour des statuts du tableau de bord et du catalogue d’établissements. Le bilan commun attend les deux intégrations.
