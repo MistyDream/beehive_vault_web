@@ -328,7 +328,7 @@ const formatDate = (date: DateString) =>
   dateFormatter.value.format(new Date(`${date}T00:00:00Z`));
 
 onMounted(() => {
-  titleElement.value?.focus();
+  if (document.activeElement === document.body) titleElement.value?.focus();
 });
 
 watch(
@@ -351,8 +351,8 @@ watch(
 .account-detail__all-transactions {
   @apply inline-flex min-h-11 items-center gap-2 rounded-md;
   @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
-  @apply hover:text-theme-accent-primary;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply hover:underline;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .account-detail__back {
@@ -365,7 +365,6 @@ watch(
 
 .account-detail__header h1 {
   @apply font-poppins text-2xl font-semibold text-theme-text-primary md:text-3xl;
-  @apply focus:outline-none;
 }
 
 .account-detail__edit {

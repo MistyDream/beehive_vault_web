@@ -192,6 +192,15 @@ describe('net worth history', () => {
       expect(wrapper.find('figure svg path').exists()).toBe(true),
     );
     const chart = wrapper.getComponent({ name: 'Echarts' });
+    const table = wrapper.get('table');
+    expect(table.attributes('aria-labelledby')).toBe(
+      wrapper.get('.history-details').attributes('id'),
+    );
+    expect(table.findAll('th[scope="col"]')).toHaveLength(4);
+    expect(table.findAll('th[scope="row"]')).toHaveLength(points.length);
+    expect(
+      wrapper.get('[aria-live="polite"][aria-atomic="true"]').text(),
+    ).toContain('0,00 €');
     const highlight = 'figure svg [fill="rgb(var(--color-accent-primary))"]';
     const initialPosition = wrapper.get(highlight).attributes('transform');
     expect(chart.props('option').series[0]).toMatchObject({
@@ -304,6 +313,9 @@ describe('net worth history', () => {
     const loading = '[data-testid="wealth-loading"]';
     await vi.waitFor(() =>
       expect(wrapper.get(loading).attributes('role')).toBe('status'),
+    );
+    expect(wrapper.get(loading).classes()).not.toContain(
+      'motion-safe:animate-pulse',
     );
     release();
     await vi.waitFor(() =>

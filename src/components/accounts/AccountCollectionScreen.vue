@@ -100,6 +100,7 @@ const isArchived = computed(() => props.status === 'archived');
 const messagePrefix = computed(() =>
   isArchived.value ? 'accounts.archive_list' : 'accounts',
 );
+useHead({ title: () => t(`${messagePrefix.value}.title`) });
 
 const { activeHousehold } = useActiveHousehold();
 const accountApi = useAccountApi();
@@ -154,7 +155,6 @@ onMounted(() => titleElement.value?.focus());
 
 .accounts-page__header h1 {
   @apply mt-1 font-poppins text-2xl font-semibold text-theme-text-primary md:text-3xl;
-  @apply focus:outline-none;
 }
 
 .accounts-page__header span {
@@ -225,8 +225,8 @@ onMounted(() => titleElement.value?.focus());
 .accounts-page__archived {
   @apply inline-flex min-h-11 w-fit items-center gap-2 rounded-md px-2;
   @apply text-sm font-medium text-theme-accent-primary-strong no-underline;
-  @apply hover:text-theme-accent-primary;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply hover:underline;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 @media (max-width: 479px) {

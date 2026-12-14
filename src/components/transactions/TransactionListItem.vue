@@ -64,7 +64,7 @@ const context = computed(() => {
 .transaction-row {
   @apply grid min-h-11 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-3 py-3;
   @apply text-theme-text-primary no-underline hover:bg-theme-bg-elevated;
-  @apply focus-visible:relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary-strong;
   @apply sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:px-4;
 }
 

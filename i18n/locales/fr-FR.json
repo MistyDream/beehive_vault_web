@@ -52,6 +52,7 @@
     "clear_selection": "Effacer la sélection"
   },
   "toast": {
+    "close": "Fermer la notification",
     "coming_soon": "Bientôt disponible",
     "error": {
       "generic": "Une erreur est survenue"
@@ -420,6 +421,7 @@
     }
   },
   "accounts": {
+    "error_summary": "Corrigez les champs suivants.",
     "overline": "Sources du patrimoine",
     "title": "Comptes",
     "description": "Consultez les soldes de vos comptes et leur répartition.",
@@ -465,6 +467,7 @@
       }
     },
     "detail": {
+      "title": "Détail du compte",
       "back": "Retour aux comptes",
       "archived": "Archivé",
       "edit": "Modifier le compte",

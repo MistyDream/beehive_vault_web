@@ -76,9 +76,13 @@ const emit = defineEmits<Emits>();
   @apply bg-theme-bg-elevated text-theme-accent-primary-strong;
 }
 
+.bh-mobile-navigation .bh-mobile-navigation__link:focus-visible,
+.bh-mobile-navigation__more:focus-visible {
+  @apply outline-none ring-2 ring-inset ring-theme-accent-primary-strong;
+}
+
 .bh-mobile-navigation__more {
   @apply border-0 bg-transparent;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-theme-accent-primary;
 }
 
 .bh-mobile-navigation__icon {

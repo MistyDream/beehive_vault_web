@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils';
 import {
   mockNuxtImport,
@@ -7,6 +8,7 @@ import {
 } from '@nuxt/test-utils/runtime';
 import { getQuery, readBody, setResponseStatus } from 'h3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parse } from 'vue/compiler-sfc';
 import { createI18n } from 'vue-i18n';
 
 import App from '~/app.vue';
@@ -509,6 +511,104 @@ async function selectAndReview(wrapper: VueWrapper) {
 }
 
 describe('statement confirmation', () => {
+  it('announces pending, mixed and duplicate results in existing live regions', async () => {
+    result.rows.push({ ...valid, line: 4 });
+    const wrapper = await preview(csv + csv.slice(header.length));
+    const line = wrapper.get('#csv-line-3');
+    expect(line.attributes('aria-label')).toContain(valid.label);
+    await line.trigger('click');
+    expect(wrapper.get('form [role="status"]').text()).toContain(
+      '1 ligne sélectionnée',
+    );
+    await selectAndReview(wrapper);
+    const pending = wrapper.get('.csv-import [role="status"]');
+    const status = wrapper.get('form > p[role="status"]');
+    expect(status.attributes('aria-atomic')).toBe('true');
+    const form = wrapper.get('form');
+    duplicates = [4];
+    let release!: () => void;
+    barrier = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await form.trigger('submit');
+    expect(pending.text()).toContain('Import en cours');
+    expect(status.text()).toBe('');
+    release();
+    await vi.waitFor(() => expect(wrapper.get('h2').text()).toBe('Résultat'));
+    expect(document.activeElement).toBe(wrapper.get('h2').element);
+    expect(status.text()).toBe('1 ligne importée · 1 doublon');
+    const toast = document.querySelector(
+      '[aria-live="polite"] [data-sonner-toast]',
+    );
+    expect(toast?.textContent).toContain('Import terminé');
+    const close = toast?.querySelector('[data-close-button]');
+    expect(close?.getAttribute('aria-label')).toBe('Fermer la notification');
+    expect(close?.classList.contains('!h-11')).toBe(true);
+    expect(close?.classList.contains('!w-11')).toBe(true);
+    await form.get('#csv-reimport').trigger('click');
+    expect(status.text()).toBe('');
+    duplicates = [3, 4];
+    await form.trigger('submit');
+    await vi.waitFor(() =>
+      expect(status.text()).toBe('Aucune nouvelle ligne · 2 doublons'),
+    );
+    expect(status.element.isConnected).toBe(true);
+  });
+
+  it('shows stacked toast actions', async ({ onTestFinished }) => {
+    // Vitest skips styles, including Sonner's opacity rules for stacked toasts.
+    const sheet = document.createElement('style');
+    const resolve = createRequire(import.meta.url).resolve;
+    const { descriptor } = parse(
+      readFileSync('src/components/atoms/BHToaster.vue', 'utf8'),
+    );
+    sheet.textContent =
+      readFileSync(resolve('vue-sonner/style.css'), 'utf8') +
+      descriptor.styles.map((style) => style.content).join('\n');
+    document.head.append(sheet);
+    onTestFinished(() => sheet.remove());
+
+    const wrapper = await preview();
+    await selectAndReview(wrapper);
+    const form = wrapper.get('form');
+    async function confirm() {
+      await form.trigger('submit');
+      await vi.waitFor(() => expect(wrapper.get('h2').text()).toBe('Résultat'));
+    }
+    await confirm();
+    duplicates = [3];
+    await form.get('#csv-reimport').trigger('click');
+    await confirm();
+
+    const notifications = document.querySelectorAll('[data-sonner-toast]');
+    expect(notifications).toHaveLength(2);
+    for (const notification of notifications) {
+      const button = notification.querySelector<HTMLButtonElement>(
+        '[data-close-button]',
+      )!;
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      expect(getComputedStyle(notification).opacity).toBe('1');
+      const { transitionProperty, transition } = getComputedStyle(notification);
+      expect(transitionProperty || transition).not.toContain('opacity');
+      expect(getComputedStyle(notification).visibility).not.toBe('hidden');
+      expect(getComputedStyle(button).opacity).not.toBe('0');
+      expect(button.classList.contains('focus-visible:!outline')).toBe(true);
+    }
+
+    // The fourth confirmation pushes the oldest beyond Sonner's visible limit.
+    for (let i = 0; i < 2; i++) {
+      await form.get('#csv-reimport').trigger('click');
+      await confirm();
+    }
+    expect(getComputedStyle(notifications[1]!).visibility).toBe('hidden');
+    const latest = document.querySelector('[data-sonner-toast]')!;
+    latest.querySelector<HTMLButtonElement>('[data-close-button]')!.click();
+    await vi.waitFor(() =>
+      expect(getComputedStyle(latest).visibility).toBe('hidden'),
+    );
+  });
+
   it.each(screens)(
     'keeps a filtered selection and confirms the same statement at $width CSS pixels',
     async ({ width, height }) => {

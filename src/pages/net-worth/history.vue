@@ -43,12 +43,12 @@
       v-else-if="!report"
       data-testid="wealth-loading"
       role="status"
-      class="history-message motion-safe:animate-pulse"
+      class="history-message"
     >
       {{ t('history.loading') }}
       <div
         aria-hidden="true"
-        class="h-44 w-full rounded-control bg-theme-bg-elevated"
+        class="h-44 w-full rounded-control bg-theme-bg-elevated motion-safe:animate-pulse"
       />
     </BHSurface>
     <BHSurface
@@ -67,6 +67,7 @@ import { ApiError } from '~/types/api';
 import type { NetWorthHistory, NetWorthHistoryQuery } from '~/types/report';
 
 const { t } = useI18n();
+useHead({ title: () => t('history.title') });
 const localePath = useLocalePath();
 const { formatCalendarDate } = useLocaleFormatters();
 const { activeHousehold } = useActiveHousehold();
@@ -143,11 +144,11 @@ watch(
 
 .history-back {
   @apply mb-4 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-theme-accent-secondary-strong;
-  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 h1 {
-  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold sm:text-3xl;
 }
 
 .history-message {

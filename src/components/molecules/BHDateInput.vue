@@ -2,11 +2,15 @@
   <div class="bh-date-input">
     <label v-if="label" :for="inputId" class="bh-date-input__label">
       {{ label }}
+      <span v-if="required" aria-hidden="true" class="text-theme-status-error">
+        *
+      </span>
     </label>
     <input
       :id="inputId"
       v-model="model"
       type="date"
+      :required="required"
       :min="min"
       :max="max"
       :disabled="disabled"
@@ -30,6 +34,7 @@ interface Props {
   modelValue?: string;
   placeholder?: string;
   disabled?: boolean;
+  required?: boolean;
   error?: string;
   min?: string;
   max?: string;
@@ -42,6 +47,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   placeholder: '',
   disabled: false,
+  required: false,
   error: '',
   min: undefined,
   max: undefined,
@@ -74,11 +80,11 @@ const { inputId, errorId } = useFieldIds(() => props.id);
 .bh-date-input__input {
   @apply min-h-11 w-full min-w-0 px-4 py-2 rounded-lg;
   @apply bg-theme-bg-card;
-  @apply border border-theme-border-secondary;
+  @apply border border-theme-text-muted;
   @apply text-sm text-theme-text-primary font-medium;
   @apply transition-colors duration-150;
-  @apply hover:border-theme-border-primary;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary focus-visible:border-transparent;
+  @apply hover:border-theme-text-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong focus-visible:border-transparent;
   @apply disabled:opacity-60 disabled:cursor-not-allowed;
 }
 

@@ -110,7 +110,7 @@ function handleClick(event: MouseEvent) {
   @apply rounded-control;
   @apply min-w-11 max-w-full font-medium whitespace-normal no-underline text-theme-text-primary;
   overflow-wrap: anywhere;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-theme-bg-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong focus-visible:ring-offset-2 focus-visible:ring-offset-theme-bg-primary;
   @apply disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-transparent;
   transition:
     background-color 200ms ease-out,
@@ -120,13 +120,17 @@ function handleClick(event: MouseEvent) {
     opacity 200ms ease-out;
 }
 
+.bh-button[aria-pressed='true'] {
+  @apply underline underline-offset-4;
+}
+
 .primary,
 .danger {
   box-shadow: 0 1px 2px rgb(var(--color-text-primary) / 0.08);
 }
 
-.primary:not(.is-disabled):hover,
-.danger:not(.is-disabled):hover {
+.primary:not(.is-disabled):hover:not(:focus-visible),
+.danger:not(.is-disabled):hover:not(:focus-visible) {
   box-shadow: 0 2px 6px rgb(var(--color-text-primary) / 0.12);
 }
 

@@ -27,6 +27,7 @@
       <NuxtPage />
     </NuxtLayout>
   </ActiveHouseholdGate>
+  <BHToaster />
 </template>
 
 <script setup lang="ts">
@@ -36,6 +37,8 @@ const { activeHousehold, cancelCreation, cancelSelection } =
   useActiveHousehold();
 
 useHead({
+  titleTemplate: (title) =>
+    title ? `${title} · Beehive Vault` : 'Beehive Vault',
   htmlAttrs: computed(() => ({ lang: locale.value })),
 });
 

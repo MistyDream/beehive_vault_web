@@ -172,7 +172,7 @@ const ribbons = computed(() =>
 
 .sankey-label {
   @apply grid min-h-11 content-center rounded-control p-1 text-sm no-underline;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 a.sankey-label:hover {

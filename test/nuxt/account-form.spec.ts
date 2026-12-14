@@ -69,6 +69,9 @@ describe('AccountForm', () => {
     expect(wrapper.get('#account-balance-date').attributes('max')).toBe(
       '2026-09-05',
     );
+    expect(wrapper.get('#account-balance-date').attributes()).toHaveProperty(
+      'required',
+    );
   });
 
   it('creates an account with normalized values and no monetary conversion', async () => {
@@ -95,10 +98,7 @@ describe('AccountForm', () => {
     expect(wrapper.emitted('created')).toEqual([[createdAccount]]);
   });
 
-  it('prevents submission and focuses the first invalid field', async () => {
-    const focus = vi
-      .spyOn(HTMLElement.prototype, 'focus')
-      .mockImplementation(() => undefined);
+  it('links all invalid fields and focuses the remaining one on retry', async () => {
     const wrapper = await mountForm();
 
     await wrapper.get('form').trigger('submit');
@@ -111,11 +111,22 @@ describe('AccountForm', () => {
     expect(wrapper.get('#account-initial-balance-error').text()).toBe(
       'accounts.creation.error.balance_required',
     );
-    expect(focus.mock.instances.at(-1)).toBe(
-      wrapper.get('#account-name').element,
-    );
+    const summary = wrapper.get('[role="alert"][tabindex="-1"]');
+    expect(document.activeElement).toBe(summary.element);
+    expect(summary.findAll('a')).toHaveLength(2);
+    for (const id of ['account-name', 'account-initial-balance']) {
+      const link = summary.get(`a[href="#${id}"]`);
+      expect(link.text()).toContain(wrapper.get(`#${id}-error`).text());
+      await link.trigger('click');
+      expect(document.activeElement).toBe(wrapper.get(`#${id}`).element);
+    }
 
-    focus.mockRestore();
+    await wrapper.get('#account-initial-balance').setValue('10');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"][tabindex="-1"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(wrapper.get('#account-name').element);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid decimal string without coercing it', async () => {
@@ -150,7 +161,9 @@ describe('AccountForm', () => {
       }),
     );
     const wrapper = await mountForm();
-
+    const date = wrapper.get<HTMLInputElement>('#account-balance-date');
+    const enabledOnFocus = vi.fn(() => !date.element.disabled);
+    date.element.addEventListener('focus', enabledOnFocus);
     await wrapper.get('#account-name').setValue('Checking account');
     await wrapper.get('#account-initial-balance').setValue('1200');
     await wrapper.get('form').trigger('submit');
@@ -159,6 +172,8 @@ describe('AccountForm', () => {
     expect(wrapper.get('#account-balance-date-error').text()).toBe(
       'accounts.creation.error.date_future',
     );
+    expect(enabledOnFocus).toHaveReturnedWith(true);
+    expect(document.activeElement).toBe(date.element);
     expect(wrapper.text()).not.toContain('Untranslated');
   });
 
@@ -174,6 +189,7 @@ describe('AccountForm', () => {
 
 function mountForm() {
   return mountSuspended(AccountForm, {
+    attachTo: document.body,
     props: {
       household,
       institutions,

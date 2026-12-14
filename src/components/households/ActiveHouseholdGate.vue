@@ -41,6 +41,16 @@ const { t } = useI18n();
 
 const { status, households, initialize } = useActiveHousehold();
 
+useHead(() => {
+  if (status.value === ACTIVE_HOUSEHOLD_STATUS.ERROR) {
+    return { title: t('household.load_error_title') };
+  }
+  if (status.value === ACTIVE_HOUSEHOLD_STATUS.LOADING) {
+    return { title: t('household.loading') };
+  }
+  return {};
+});
+
 onMounted(async () => {
   await initialize();
 });
@@ -96,7 +106,7 @@ watch(status, async (currentStatus) => {
 }
 
 .active-household-gate__error h1 {
-  @apply text-2xl font-medium focus:outline-none;
+  @apply text-2xl font-medium;
 }
 
 .active-household-gate__error p {

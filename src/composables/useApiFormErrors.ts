@@ -50,16 +50,16 @@ export function useApiFormErrors<FieldName extends string>(
     return applied;
   }
 
-  async function focusFirstInvalidField(): Promise<void> {
+  async function focusFirstMatch(selector: string): Promise<void> {
     await nextTick();
-    formElement.value
-      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-      ?.focus();
+    formElement.value?.querySelector<HTMLElement>(selector)?.focus();
   }
 
   return {
     applyApiFieldErrors,
     clearFieldErrors,
-    focusFirstInvalidField,
+    focusFirstInvalidField: () => focusFirstMatch('[aria-invalid="true"]'),
+    focusErrors: () =>
+      focusFirstMatch('[role="alert"][tabindex="-1"], [aria-invalid="true"]'),
   };
 }

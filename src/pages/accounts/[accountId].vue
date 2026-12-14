@@ -127,6 +127,7 @@ import type { Balance } from '~/types/account';
 import { ApiError } from '~/types/api';
 
 const { t } = useI18n();
+useHead({ title: () => t('accounts.detail.title') });
 const route = useRoute();
 const localePath = useLocalePath();
 const errorTitleId = useId();

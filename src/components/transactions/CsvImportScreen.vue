@@ -140,9 +140,16 @@
           <p>{{ t('csv.review_help') }}</p>
           <p>{{ t('csv.duplicate_help') }}</p>
         </template>
-        <p v-if="step === 'result'" role="status" class="font-medium">
-          {{ t('csv.imported_count', importedCount) }} ·
-          {{ t('csv.duplicate_count', selected.length - importedCount) }}
+        <p
+          v-if="step === 'confirmation' || step === 'result'"
+          role="status"
+          aria-atomic="true"
+          :class="step === 'result' ? 'font-medium' : 'sr-only'"
+        >
+          <template v-if="step === 'result'">
+            {{ t('csv.imported_count', importedCount) }} ·
+            {{ t('csv.duplicate_count', selected.length - importedCount) }}
+          </template>
         </p>
         <CsvPreviewRows
           v-if="preview && step !== 'configuration' && step !== 'source'"
@@ -232,6 +239,7 @@ const steps = [
 ] as const;
 type Step = (typeof steps)[number];
 const step = ref<Step>('source');
+useHead({ title: () => `${t('csv.title')} · ${t(`csv.steps.${step.value}`)}` });
 const previousStep = computed(
   () => steps[steps.indexOf(step.value) - 1] ?? 'source',
 );
@@ -731,7 +739,7 @@ ol [aria-current] {
 }
 
 input {
-  @apply min-h-11 w-full min-w-0 rounded-control border border-theme-border-primary;
+  @apply min-h-11 w-full min-w-0 rounded-control border border-theme-text-muted;
   @apply file:mr-2 file:min-h-11 file:border-0 file:bg-theme-bg-elevated file:px-3 file:text-theme-text-primary;
 }
 

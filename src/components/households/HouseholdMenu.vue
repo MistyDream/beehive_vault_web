@@ -2,6 +2,7 @@
   <BHDropdown
     class="household-menu__dropdown"
     placement="top-start"
+    :menu-label="household.name"
     :items="menuItems"
   >
     <template #trigger="{ isOpen, toggle, open }">

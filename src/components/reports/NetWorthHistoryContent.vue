@@ -196,7 +196,7 @@ small {
 
 input {
   @apply block h-11 w-full cursor-pointer rounded-control accent-theme-accent-secondary-strong;
-  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 table {
@@ -226,6 +226,10 @@ tbody tr {
 
 tr[aria-current] {
   @apply bg-theme-accent-primary/20;
+}
+
+tr[aria-current] time {
+  @apply underline underline-offset-4;
 }
 
 td:last-child {

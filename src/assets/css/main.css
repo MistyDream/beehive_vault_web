@@ -41,7 +41,7 @@
   /* Accent */
   --color-accent-primary: 217 170 62;
   --color-accent-secondary: 40 99 108;
-  --color-accent-primary-strong: 168 115 19;
+  --color-accent-primary-strong: 134 86 8;
   --color-accent-secondary-strong: 40 99 108;
 
   /* Depth and shape */
@@ -64,11 +64,11 @@
 
   /* Text */
   --color-text-primary: 241 237 227;
-  --color-text-secondary: 176 170 158;
+  --color-text-secondary: 188 182 170;
   --color-text-muted: 176 170 158;
   --color-text-on-accent-primary: 43 35 20;
   --color-text-on-accent-secondary: 255 255 255;
-  --color-text-on-danger: 255 255 255;
+  --color-text-on-danger: 43 35 20;
 
   /* Border */
   --color-border-primary: 72 69 60;
@@ -114,6 +114,15 @@ body {
   @apply font-sans bg-theme-bg-primary text-theme-text-primary antialiased;
 }
 
+/* Keyboard navigation also lands on headings and error summaries. */
+[tabindex='-1']:focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-theme-accent-secondary-strong;
+}
+
+#main-content:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Smooth theme transitions — only while the <html> toggles classes.
    Scoped to a brief window via .theme-switching to avoid applying 250ms
    transitions to unrelated hover/focus state changes on every element.
@@ -129,18 +138,15 @@ html.theme-switching *::after {
   transition-timing-function: ease-out !important;
 }
 
-/* ─── Page transitions ─── */
+/* Pages can receive focus as soon as they mount. Keep text fully opaque. */
 
 .page-enter-active,
 .page-leave-active {
-  transition:
-    opacity 200ms ease-out,
-    transform 200ms ease-out;
+  transition: transform 200ms ease-out;
 }
 
 .page-enter-from,
 .page-leave-to {
-  opacity: 0;
   transform: translateY(8px);
 }
 

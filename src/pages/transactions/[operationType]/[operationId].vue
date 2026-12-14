@@ -236,7 +236,12 @@
           </div>
           <p>{{ t('transactions.delete.irreversible') }}</p>
         </div>
-        <p v-if="deleteError" role="alert">{{ deleteError }}</p>
+        <p role="status" class="sr-only">
+          {{ deleting ? t('transactions.delete.pending') : '' }}
+        </p>
+        <p v-if="deleteError" ref="failure" role="alert" tabindex="-1">
+          {{ deleteError }}
+        </p>
         <div class="grid gap-3 sm:flex sm:justify-end">
           <BHButton
             variant="secondary"
@@ -311,6 +316,7 @@ const confirming = ref(false);
 const deleting = ref(false);
 let deleted = false;
 const deleteError = ref('');
+const failure = ref<HTMLElement>();
 const descriptionId = useId();
 let active = true;
 onScopeDispose(() => {
@@ -320,6 +326,14 @@ const title = ref<HTMLElement>();
 const informationId = useId();
 const operationType =
   route.params.operationType === 'transfer' ? 'transfer' : 'transaction';
+useHead({
+  title: () =>
+    t(
+      operationType === 'transfer'
+        ? 'transactions.natures.transfer'
+        : 'transactions.detail.title',
+    ),
+});
 const operationId = String(route.params.operationId);
 const editTo = computed(() =>
   localePath({
@@ -448,6 +462,8 @@ async function deleteOperation() {
       cause instanceof ApiError && cause.code === `${operationType}_not_found`
         ? t('transactions.detail.not_found')
         : t('transactions.delete.error');
+    await nextTick();
+    failure.value?.focus();
     return;
   }
   deleted = true;
@@ -466,7 +482,7 @@ async function deleteOperation() {
 }
 
 .transaction-detail h1 {
-  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold sm:text-3xl;
   overflow-wrap: anywhere;
 }
 
@@ -482,7 +498,7 @@ async function deleteOperation() {
 
 .transaction-detail a {
   @apply inline-flex min-h-11 min-w-11 items-center gap-2 rounded-control font-medium text-theme-text-primary;
-  @apply hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 
 .transaction-back {

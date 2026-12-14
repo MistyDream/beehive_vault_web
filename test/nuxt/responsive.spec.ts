@@ -5,8 +5,16 @@ import {
   mountSuspended,
   registerEndpoint,
 } from '@nuxt/test-utils/runtime';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
+import { nextTick, reactive } from 'vue';
 import { compileStyleAsync, parse } from 'vue/compiler-sfc';
 import { createI18n } from 'vue-i18n';
 import tailwindcss from 'tailwindcss';
@@ -21,16 +29,21 @@ import {
   BHFormField,
   BHMobileNavigation,
   BHModal,
+  BHNavigationLink,
+  BHSelect,
+  CsvClassification,
   CurrentMonthSummary,
   HouseholdMenu,
   HouseholdSelectionScreen,
   InstitutionBreakdown,
   MobileMoreMenu,
   MonthlyFlowSankey,
+  NetWorthHistoryContent,
   TransactionListItem,
 } from '#components';
 import App from '~/app.vue';
 import TransactionDetail from '~/pages/transactions/[operationType]/[operationId].vue';
+import type { CsvChoice } from '~/types/csv';
 import type { TransactionOperation } from '~/types/transaction';
 import { resizeViewport, screens } from './viewport';
 
@@ -58,12 +71,15 @@ beforeAll(async () => {
     BHFormField,
     BHMobileNavigation,
     BHModal,
+    BHNavigationLink,
+    BHSelect,
     CurrentMonthSummary,
     HouseholdMenu,
     HouseholdSelectionScreen,
     InstitutionBreakdown,
     MobileMoreMenu,
     MonthlyFlowSankey,
+    NetWorthHistoryContent,
     TransactionDetail,
     TransactionListItem,
   ]) {
@@ -80,11 +96,51 @@ beforeAll(async () => {
       postcssPlugins: [tailwindcss('./tailwind.config.js')],
     });
     expect(errors).toEqual([]);
+    if (component === BHDateInput) {
+      expect(code).toContain('border-color: rgb(var(--color-text-muted)');
+    }
     sheet.textContent += code;
   }
   document.head.append(sheet);
 });
 afterAll(() => sheet.remove());
+
+function compiledRules() {
+  return Array.from(sheet.sheet!.cssRules).filter(
+    (rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,
+  );
+}
+
+it('marks active navigation, periods and dates without relying on color', () => {
+  const rules = compiledRules();
+  for (const state of ['.is-active', '[aria-pressed', 'tr[aria-current']) {
+    const marked = rules.some(
+      (rule) =>
+        rule.selectorText.includes(state) &&
+        rule.style.textDecorationLine === 'underline',
+    );
+    expect(marked, state).toBe(true);
+  }
+});
+
+it('uses contrasting focus rings in compiled styles', () => {
+  const rules = compiledRules();
+  for (const selector of [
+    '.bh-button',
+    '.bh-date-input__input',
+    '.account-list__row',
+  ]) {
+    const focus = rules.find(
+      (rule) =>
+        rule.selectorText.startsWith(selector) &&
+        rule.selectorText.includes(':focus-visible') &&
+        rule.style.getPropertyValue('--tw-ring-color'),
+    );
+    expect(focus?.style.getPropertyValue('--tw-ring-color')).toContain(
+      '--color-accent-primary-strong',
+    );
+  }
+});
 
 const household = {
   id: 'personal',
@@ -126,8 +182,17 @@ const operation: TransactionOperation = {
   createdAt: '2026-01-10T12:00:00Z',
   updatedAt: '2026-01-10T12:00:00Z',
 };
-registerEndpoint('/api/households', () => [household]);
-registerEndpoint('/api/institutions', () => []);
+let households = [household];
+registerEndpoint('/api/households', () => households);
+registerEndpoint('/api/households', {
+  method: 'POST',
+  handler: () => household,
+});
+let institutionsBarrier: Promise<void> | undefined;
+registerEndpoint('/api/institutions', async () => {
+  await institutionsBarrier;
+  return [];
+});
 registerEndpoint(`${base}/categories`, () => []);
 registerEndpoint(`${base}/accounts`, () => ({
   items: [account],
@@ -182,6 +247,8 @@ registerEndpoint(`${base}/monthly-flows/2026-01`, () => ({
 
 enableAutoUnmount(afterEach);
 afterEach(() => {
+  households = [household];
+  institutionsBarrier = undefined;
   summaryBarrier = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -193,6 +260,58 @@ function style(selector: string) {
   expect(element, selector).toBeTruthy();
   return getComputedStyle(element!);
 }
+
+it.each([390, 1440])(
+  'keeps page and dialog text opaque during transitions at %i px',
+  async (width) => {
+    resizeViewport(width, 900);
+    const globalStyles = document.createElement('style');
+    globalStyles.textContent = readFileSync('src/assets/css/main.css', 'utf8');
+    document.head.append(globalStyles);
+    onTestFinished(() => globalStyles.remove());
+    const wrapper = await mountSuspended(App, {
+      route: '/accounts/daily',
+      attachTo: document.body,
+    });
+    const action = '.account-detail__update-balance';
+    await vi.waitFor(() => expect(wrapper.find(action).exists()).toBe(true));
+    await wrapper.get(action).trigger('click');
+
+    // Vue Test Utils stubs transitions. Apply their endpoints to the real roots.
+    for (const [selector, name] of [
+      ['.account-detail-page', 'page'],
+      ['.bh-modal', 'modal'],
+    ] as const) {
+      const root = document.querySelector(selector)!;
+      for (const phase of ['enter', 'leave']) {
+        const active = `${name}-${phase}-active`;
+        const state = `${name}-${phase}-${phase === 'enter' ? 'from' : 'to'}`;
+        root.classList.add(active, state);
+        expect.soft(getComputedStyle(root).opacity || '1', state).toBe('1');
+        root.classList.remove(active, state);
+      }
+    }
+  },
+);
+
+it('keeps the effect selector opaque when a nature enables it', async () => {
+  const choice = reactive<CsvChoice>({
+    selected: true,
+    nature: '',
+    effect: '',
+  });
+  const wrapper = await mountSuspended(CsvClassification, {
+    attachTo: document.body,
+    props: { suffix: 2, modelValue: choice },
+  });
+  const select = wrapper.get<HTMLSelectElement>('#csv-effect-2').element;
+  expect(select.disabled).toBe(true);
+  expect.soft(getComputedStyle(select).opacity || '1').toBe('1');
+  await wrapper.get('#csv-nature-2').setValue('expense');
+  expect(select.disabled).toBe(false);
+  expect(getComputedStyle(select).opacity || '1').toBe('1');
+  expect(getComputedStyle(select).transition).not.toContain('opacity');
+});
 
 function expectWrapping(selector: string) {
   expect(style(selector).whiteSpace, selector).not.toBe('nowrap');
@@ -236,6 +355,10 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   }
   await nextTick();
   const choice = wrapper.get('.household-selection-screen__choice');
+  expect(document.activeElement).toBe(wrapper.get('h1').element);
+  await vi.waitFor(() =>
+    expect(document.title).toContain(wrapper.get('h1').text()),
+  );
   expect(choice.text()).toContain(household.name);
   expectWrapping('.household-selection-screen__details strong');
   await choice.trigger('click');
@@ -243,6 +366,8 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     expect(wrapper.find('.account-composition__row').exists()).toBe(true),
   );
   expect(style('.account-composition__details small').display).toBe('block');
+  expect(document.activeElement).toBe(wrapper.get('h1').element);
+  expect(document.title).toContain(wrapper.get('h1').text());
   const signedAmount = '-9 876 543 210,12 €';
   expect(
     wrapper.findAll('.net-worth-summary dd').map((value) => value.text()),
@@ -301,6 +426,7 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
   expect(style('.bh-form-field').minWidth).toBe('0px');
   await follow(`${nav} a[href="/"]`, '.current-month-summary__report-link');
   await follow('.current-month-summary__report-link', '.report-row');
+  expect(document.title).toContain(wrapper.get('h1').text());
   expect(style('.sankey').display).toBe(mobile ? 'none' : 'block');
   expect(wrapper.get('.report-row').attributes('href')).toBe(
     wrapper.get('figure a').attributes('href'),
@@ -312,6 +438,99 @@ it.each(screens)('navigates at $width CSS pixels', async (screen) => {
     nature: 'expense',
     uncategorized: 'true',
   });
+});
+
+it('announces the first household creation across the layout change', async () => {
+  households = [];
+  const wrapper = await mountSuspended(App, {
+    route: '/accounts/new',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('#household-name').exists()).toBe(true),
+  );
+  const region = document.querySelector(
+    '[aria-live="polite"] [data-sonner-toaster]',
+  );
+  await wrapper.get('#household-name').setValue(household.name);
+  await wrapper.get('form').trigger('submit');
+  await vi.waitFor(() =>
+    expect(wrapper.find('.account-form').exists()).toBe(true),
+  );
+  expect(document.querySelectorAll('[data-sonner-toaster]')).toHaveLength(1);
+  expect(region?.isConnected).toBe(true);
+  expect(region?.querySelector('[data-sonner-toast]')?.textContent).toContain(
+    'Le foyer a été créé.',
+  );
+});
+
+it('names the household menu and supports Escape and Tab during opening', async () => {
+  resizeViewport(1440, 900);
+  const wrapper = await mountSuspended(App, {
+    route: '/accounts',
+    attachTo: document.body,
+  });
+  await vi.waitFor(() =>
+    expect(wrapper.find('.account-list__row').exists()).toBe(true),
+  );
+  const trigger = wrapper.get<HTMLButtonElement>('.household-menu__trigger');
+  trigger.element.focus();
+  for (const options of [
+    { key: 'Escape' },
+    { key: 'Tab' },
+    { key: 'Tab', shiftKey: true },
+  ]) {
+    await trigger.trigger('keydown.down');
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+    const items = menu.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(items[0]));
+    expect(menu.getAttribute('aria-label')).toContain(household.name);
+    items[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+    );
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    const event = new KeyboardEvent('keydown', {
+      ...options,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement!.dispatchEvent(event);
+    if (options.key === 'Tab') expect(event.defaultPrevented).toBe(false);
+    await nextTick();
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    // The browser continues Tab navigation from the trigger, outside the portal.
+    expect(document.activeElement).toBe(trigger.element);
+    expect(menu.hasAttribute('inert')).toBe(true);
+  }
+});
+
+it.each([
+  ['/accounts/daily', '.account-detail-page__loading', '.account-detail'],
+  ['/accounts/new', '.account-creation-page__loading', '.account-form'],
+])('preserves menu focus on %s', async (route, loading, ready) => {
+  resizeViewport(1440, 900);
+  let release!: () => void;
+  institutionsBarrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const wrapper = await mountSuspended(App, { route, attachTo: document.body });
+  await vi.waitFor(() => expect(wrapper.find(loading).exists()).toBe(true));
+  const trigger = wrapper.get<HTMLButtonElement>('.household-menu__trigger');
+  trigger.element.focus();
+  await trigger.trigger('keydown.down');
+  await vi.waitFor(() =>
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitem'),
+  );
+  const item = document.activeElement;
+  release();
+  await vi.waitFor(() => expect(wrapper.find(ready).exists()).toBe(true));
+  expect(document.activeElement).toBe(item);
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  await nextTick();
+  expect(trigger.attributes('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(trigger.element);
 });
 
 it('keeps focus in the household menu when the overview finishes loading', async () => {
@@ -422,6 +641,8 @@ it('keeps the balance draft and actions in a shrinking visual viewport', async (
   trigger.element.focus();
   await trigger.trigger('click');
   const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  const date = dialog.querySelector<HTMLInputElement>('input[type="date"]')!;
+  expect(date.required).toBe(true);
   const field = dialog.querySelector<HTMLInputElement>('[name="amount"]')!;
   field.focus();
   const reveal = vi.spyOn(field, 'scrollIntoView');

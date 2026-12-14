@@ -78,6 +78,7 @@
               v-model="movements[role].bookingDate"
               :label="t('transactions.detail.date')"
               :error="errors[`${role}-bookingDate`]"
+              required
             />
             <BHTextInput
               :id="`transaction-${role}-label`"
@@ -154,6 +155,7 @@
           :label="t('transactions.detail.date')"
           :disabled="imported"
           :error="errors.bookingDate"
+          :required="!imported"
         />
         <BHTextInput
           id="transaction-label"
@@ -515,15 +517,15 @@ async function save(
 }
 
 .transaction-form label:has(:checked) {
-  @apply border-theme-accent-primary bg-theme-accent-primary/10;
+  @apply border-theme-accent-primary-strong bg-theme-accent-primary/10;
 }
 
 .transaction-form label:has(:focus-visible) {
-  @apply ring-2 ring-theme-accent-primary;
+  @apply ring-2 ring-theme-accent-primary-strong;
 }
 
 .transaction-form input[type='radio'] {
-  @apply h-4 w-4 shrink-0 accent-theme-accent-primary;
+  @apply h-4 w-4 shrink-0 accent-theme-accent-primary-strong;
 }
 
 .transaction-form__fields {
@@ -552,6 +554,6 @@ async function save(
 }
 
 .transaction-form__error a {
-  @apply flex min-h-11 items-center underline focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply flex min-h-11 items-center underline focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
 }
 </style>

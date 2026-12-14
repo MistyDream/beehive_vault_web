@@ -213,6 +213,15 @@ describe('monthly report', () => {
     expect(chart.get('figcaption').text()).toContain('Répartition');
     expect(chart.text()).toContain('Flux net');
     expect(chart.findAll('path')).toHaveLength(4);
+    expect(chart.get('svg').attributes('aria-hidden')).toBe('true');
+    expect(chart.findAll('a')).toHaveLength(3);
+    for (const node of chart.findAll('a')) {
+      const row = wrapper.get(`.report-row[href="${node.attributes('href')}"]`);
+      expect(row.get('strong').text()).toBe(node.get('strong').text());
+      expect(row.get('.bh-currency-display').text()).toBe(
+        node.get('.bh-currency-display').text(),
+      );
+    }
     expect(wrapper.findAll('.report-row')).toHaveLength(3);
     expect(wrapper.get('.report-row').text()).toContain('2 transactions');
     expect(wrapper.get('.report-row').text()).toContain('80,125');

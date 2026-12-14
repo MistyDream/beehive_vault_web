@@ -36,6 +36,7 @@
 import type { Account } from '~/types/account';
 
 const { t } = useI18n();
+useHead({ title: () => t('accounts.creation.title') });
 const localePath = useLocalePath();
 const errorTitleId = useId();
 const { activeHousehold } = useActiveHousehold();

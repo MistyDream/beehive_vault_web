@@ -91,6 +91,7 @@ withDefaults(defineProps<Props>(), {
 });
 const emit = defineEmits<Emits>();
 const { t, locale } = useI18n();
+useHead({ title: () => t('household.selection.title') });
 const localePath = useLocalePath();
 const { activate } = useActiveHousehold();
 const titleElement = ref<HTMLHeadingElement | null>(null);
@@ -153,7 +154,7 @@ async function selectHousehold(household: Household): Promise<void> {
 }
 
 .household-selection-screen__panel h1 {
-  @apply text-2xl font-medium text-theme-text-primary focus:outline-none;
+  @apply text-2xl font-medium text-theme-text-primary;
 }
 
 .household-selection-screen__description {
@@ -170,7 +171,7 @@ async function selectHousehold(household: Household): Promise<void> {
   @apply px-3 py-3 text-left text-theme-text-primary;
   @apply enabled:hover:border-theme-accent-secondary;
   @apply focus-visible:border-transparent focus-visible:outline-none;
-  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary;
+  @apply focus-visible:ring-2 focus-visible:ring-theme-accent-primary-strong;
   transition:
     background-color 150ms ease-out,
     border-color 150ms ease-out,

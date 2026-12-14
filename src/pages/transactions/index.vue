@@ -196,6 +196,7 @@ import {
 
 const pageSize = 50;
 const { t } = useI18n();
+useHead({ title: () => t('nav.transactions') });
 const localePath = useLocalePath();
 const { formatCalendarDate } = useLocaleFormatters();
 const route = useRoute();
@@ -509,7 +510,7 @@ async function loadMore(event: MouseEvent) {
 }
 
 .transactions-page h1 {
-  @apply font-poppins text-2xl font-semibold outline-none sm:text-3xl;
+  @apply font-poppins text-2xl font-semibold sm:text-3xl;
 }
 
 .transactions-toolbar {

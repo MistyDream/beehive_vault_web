@@ -52,6 +52,7 @@
     "clear_selection": "Clear selection"
   },
   "toast": {
+    "close": "Close notification",
     "coming_soon": "Coming soon",
     "error": {
       "generic": "Something went wrong"
@@ -420,6 +421,7 @@
     }
   },
   "accounts": {
+    "error_summary": "Correct the following fields.",
     "overline": "Wealth sources",
     "title": "Accounts",
     "description": "Review account balances and how they are grouped.",
@@ -465,6 +467,7 @@
       }
     },
     "detail": {
+      "title": "Account details",
       "back": "Back to accounts",
       "archived": "Archived",
       "edit": "Edit account",

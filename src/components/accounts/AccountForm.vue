@@ -15,9 +15,10 @@
     <div v-if="submissionError" class="account-form__error" role="alert">
       {{ submissionError }}
     </div>
+    <AccountErrorSummary :field-ids="fieldIds" :errors="fieldErrors" />
 
     <BHSelect
-      id="account-kind"
+      :id="fieldIds.kind"
       v-model="kind"
       name="kind"
       :label="t('accounts.creation.kind')"
@@ -28,7 +29,7 @@
     />
 
     <BHTextInput
-      id="account-name"
+      :id="fieldIds.name"
       v-model="name"
       name="name"
       autocomplete="off"
@@ -40,7 +41,7 @@
     />
 
     <BHSelect
-      id="account-institution"
+      :id="fieldIds.institutionId"
       v-model="institutionId"
       name="institutionId"
       :label="t('accounts.creation.institution')"
@@ -52,7 +53,7 @@
 
     <div class="account-form__field-grid">
       <BHTextInput
-        id="account-initial-balance"
+        :id="fieldIds.initialBalance"
         v-model="initialBalance"
         name="initialBalance"
         inputmode="decimal"
@@ -66,12 +67,13 @@
       />
 
       <BHDateInput
-        id="account-balance-date"
+        :id="fieldIds.balanceDate"
         v-model="balanceDate"
         :label="t('accounts.creation.balance_date')"
         :max="currentDate"
         :error="fieldErrors.balanceDate"
         :disabled="isSubmitting"
+        required
       />
     </div>
 
@@ -142,6 +144,13 @@ const fieldErrors = reactive({
 });
 
 type FieldName = keyof typeof fieldErrors;
+const fieldIds = {
+  kind: 'account-kind',
+  name: 'account-name',
+  institutionId: 'account-institution',
+  initialBalance: 'account-initial-balance',
+  balanceDate: 'account-balance-date',
+} satisfies Record<FieldName, string>;
 
 // Matches an optional minus sign, integer digits, and an optional dot or comma
 // followed by one to four decimal digits. It contains no capture groups.
@@ -185,8 +194,11 @@ const fieldErrorMappings: ReadonlyArray<ApiFieldErrorMapping<FieldName>> = [
     translationKey: 'accounts.creation.error.date_invalid',
   },
 ];
-const { applyApiFieldErrors, clearFieldErrors, focusFirstInvalidField } =
-  useApiFormErrors(fieldErrors, fieldErrorMappings, formElement);
+const { applyApiFieldErrors, clearFieldErrors, focusErrors } = useApiFormErrors(
+  fieldErrors,
+  fieldErrorMappings,
+  formElement,
+);
 
 const kindOptions = computed<SelectOption[]>(() =>
   ACCOUNT_KINDS.map((value) => ({
@@ -229,14 +241,14 @@ const currencySymbol = computed(() => {
 });
 
 onMounted(() => {
-  titleElement.value?.focus();
+  if (document.activeElement === document.body) titleElement.value?.focus();
 });
 
 async function submit(): Promise<void> {
   clearErrors();
 
   if (!validate()) {
-    await focusFirstInvalidField();
+    await focusErrors();
     return;
   }
 
@@ -255,12 +267,12 @@ async function submit(): Promise<void> {
   } catch (cause) {
     if (!applyApiFieldErrors(cause)) {
       submissionError.value = t('accounts.creation.error.generic');
-    } else {
-      await focusFirstInvalidField();
     }
   } finally {
     isSubmitting.value = false;
   }
+
+  if (Object.values(fieldErrors).some(Boolean)) await focusErrors();
 }
 
 function validate(): boolean {
@@ -309,7 +321,7 @@ function normalizeDecimal(value: string): DecimalString {
 }
 
 .account-form h1 {
-  @apply font-poppins text-2xl font-semibold text-theme-text-primary focus:outline-none;
+  @apply font-poppins text-2xl font-semibold text-theme-text-primary;
 }
 
 .account-form__description {

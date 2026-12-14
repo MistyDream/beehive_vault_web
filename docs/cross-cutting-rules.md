@@ -202,3 +202,5 @@ L'implémentation combine :
 - contrôle des deux thèmes, des états vides, erreurs, attentes et grandes valeurs financières.
 
 Les outils automatisés complètent l'examen manuel sans constituer à eux seuls une preuve de conformité.
+
+Le [relevé d’accessibilité des parcours du MVP](accessibility-verification.md) détaille les résultats locaux par écran, les mesures en navigateur et les essais humains restant à effectuer.
